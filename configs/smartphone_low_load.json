@@ -1,0 +1,32 @@
+{
+  "_description": "Low-load configuration. Arrival rate 0.10 jobs/min => ~216 arrivals; ~195 reach S3 (just above S3 capacity of 189). Both S3 and S4 build queues gently toward end of episode. No machine failures. Serves as a learnable baseline where SRPT clearly beats SPT due to the inverted S3/S4 time profile.",
+  "_scenario": "Smartphone remanufacturing facility in morning ramp-up. Both S3 and S4 are single-machine bottlenecks with inverted processing time profiles across product types.",
+  "_parameter_notes": {
+    "arrival_rate": "~216 arrivals; ~195 reach S3 (S3 cap=189, S4 cap=159). Both queues non-empty in second half of episode.",
+    "product_weights": "Asymmetric mix [0.45, 0.35, 0.20]: more Budget (fast S3, slow S4), less Premium (slow S3, fast S4). Both bottlenecks saturated; SRPT clearly outperforms SPT.",
+    "failure_prob": "0.0 = no failures."
+  },
+  "arrival_rate":     0.10,
+  "failure_prob":     0.0,
+  "max_jobs":         500,
+  "product_weights":  [0.45, 0.35, 0.20],
+  "quality_mu":       0,
+  "quality_std":      1,
+  "disassembly_mu":   10,
+  "disassembly_std":  5,
+  "insp_slope":       10,
+  "insp_inflection":  0.2,
+  "insp_time_min":    2,
+  "insp_time_max":    12,
+  "alpha":            1.0,
+  "shaping_coef":     1.0,
+  "gamma_pbrs":       0.99,
+  "setup_coef":       240.0,
+  "scheduling_stages": [3, 4],
+  "action_window":    10,
+  "repair_time_mu":   50.0,
+  "repair_time_sig":  10.0,
+  "TIME_STEP":        1.0,
+  "MAX_TIME":         3600,
+  "plant_config_file": "HDRSEnv/data/plant_setup.json"
+}

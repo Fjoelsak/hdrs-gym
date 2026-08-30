@@ -1,0 +1,25 @@
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environment
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+
+# pytest
+.pytest_cache/
+htmlcov/
+.coverage
+
+# Training/evaluation output
+demo/logs/
+demo/results/
+
+# OS
+.DS_Store
+Thumbs.db

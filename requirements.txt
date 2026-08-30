@@ -1,0 +1,12 @@
+# ray[rllib] 2.40.0 pins gymnasium==1.0.0 exactly, so gymnasium is left
+# unpinned here (pip resolves it to the version ray requires) rather than
+# constrained to the newer ~=1.1.1 used in requirements-dev.txt.
+gymnasium
+numpy~=1.26.4
+scipy~=1.17.1
+matplotlib~=3.10.1
+torch>=2.5
+ray[rllib]~=2.40.0
+tensorboard~=2.20.0
+pytest
+pytest-cov

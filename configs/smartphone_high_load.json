@@ -1,0 +1,32 @@
+{
+  "_description": "High-load configuration. Arrival rate 0.16 jobs/min => ~518 normal arrivals; DA bottleneck caps flow at ~360. ~389 reach S3 (2x S3 capacity). Both bottlenecks severely saturated. No machine failures. Designed as the high-throughput stress test where setup-aware scheduling has maximum impact due to permanent queue saturation.",
+  "_scenario": "Smartphone remanufacturing facility under peak demand. Heavy queue saturation at both S3 and S4 means every scheduling decision has maximum impact; setup-aware batching yields the largest gains over SRPT in this regime.",
+  "_parameter_notes": {
+    "arrival_rate": "DA bottleneck caps normal flow at ~360. Together with ~29 scrap jobs, ~389 reach S3. S3 severely overloaded (2x cap).",
+    "product_weights": "Asymmetric mix [0.45, 0.35, 0.20] — same as low/medium for cross-config comparability. More Budget (fast S3, slow S4), less Premium.",
+    "failure_prob": "0.0 for primary comparisons to isolate scheduling performance."
+  },
+  "arrival_rate":     0.22,
+  "failure_prob":     0.0,
+  "max_jobs":         500,
+  "product_weights":  [0.45, 0.35, 0.20],
+  "quality_mu":       0,
+  "quality_std":      1,
+  "disassembly_mu":   10,
+  "disassembly_std":  5,
+  "insp_slope":       10,
+  "insp_inflection":  0.2,
+  "insp_time_min":    2,
+  "insp_time_max":    12,
+  "alpha":            1.0,
+  "shaping_coef":     1.0,
+  "gamma_pbrs":       0.99,
+  "setup_coef":       240.0,
+  "scheduling_stages": [3, 4],
+  "action_window":    10,
+  "repair_time_mu":   50.0,
+  "repair_time_sig":  10.0,
+  "TIME_STEP":        1.0,
+  "MAX_TIME":         3600,
+  "plant_config_file": "HDRSEnv/data/plant_setup.json"
+}

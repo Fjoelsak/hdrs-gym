@@ -1,0 +1,10 @@
+# Minimal dependencies to run the test suite (tests/). Ray and torch are not
+# needed here: test_PPOAgent.py stubs both out via sys.modules, so PPOAgent
+# can be imported and unit-tested without a real RLlib installation.
+# For training or evaluating agents, use requirements.txt instead.
+gymnasium~=1.1.1
+numpy~=1.26.4
+scipy~=1.17.1
+matplotlib~=3.10.1
+pytest
+pytest-cov
