@@ -1,0 +1,6 @@
+config,baseline,metric,n_pairs,ppo_mean,baseline_mean,mean_diff,statistic,p_value,significant_alpha05
+dynamic_medium_weibull_high,random,n_finished,30,197.83,164.73,33.1,0.0,1.7105279932400777e-06,True
+dynamic_medium_weibull_high,fifo,n_finished,30,197.83,167.6,30.23,0.0,1.712686559944352e-06,True
+dynamic_medium_weibull_high,spt,n_finished,30,197.83,169.3,28.53,0.0,1.6976242500698797e-06,True
+dynamic_medium_weibull_high,srpt,n_finished,30,197.83,173.6,24.23,0.0,1.7116069924114539e-06,True
+dynamic_medium_weibull_high,srpt_setup,n_finished,30,197.83,193.77,4.07,83.5,0.00370377548624881,True

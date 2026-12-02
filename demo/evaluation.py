@@ -355,10 +355,7 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--configs", nargs="+",
-        choices=["smartphone_low_load", "smartphone_medium_load", "smartphone_high_load",
-                 "smartphone_failures_poisson", "smartphone_failures_weibull",
-                 "smartphone_failures_weibull_severe",
-                 "automotive_medium_load"],
+        choices=sorted(p.stem for p in (_REPO_ROOT / "configs").glob("*.json")),
         default=["smartphone_medium_load"],
         help="Load configurations to evaluate on.",
     )

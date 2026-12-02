@@ -1,0 +1,6 @@
+config,baseline,metric,n_pairs,ppo_mean,baseline_mean,mean_diff,statistic,p_value,significant_alpha05
+dynamic_medium_weibull_eta350,random,n_finished,30,186.53,157.03,29.5,0.0,1.7116069924114539e-06,True
+dynamic_medium_weibull_eta350,fifo,n_finished,30,186.53,158.67,27.87,0.0,1.7105279932400777e-06,True
+dynamic_medium_weibull_eta350,spt,n_finished,30,186.53,161.87,24.67,0.0,1.7008425382861862e-06,True
+dynamic_medium_weibull_eta350,srpt,n_finished,30,186.53,166.5,20.03,0.0,1.6625574931259496e-06,True
+dynamic_medium_weibull_eta350,srpt_setup,n_finished,30,186.53,184.97,1.57,127.5,0.1387886744657612,False

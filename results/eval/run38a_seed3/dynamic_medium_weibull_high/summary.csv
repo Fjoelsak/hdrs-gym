@@ -1,0 +1,2 @@
+agent,config,n_runs,total_reward_mean,total_reward_std,n_finished_mean,n_finished_std,makespan_mean,makespan_std,mean_lead_time_mean,mean_lead_time_std,mean_utilisation_mean,mean_utilisation_std,mean_queue_len_mean,mean_queue_len_std
+ppo,dynamic_medium_weibull_high,30,2142.2446428571407,66.13624266298184,189.7,7.929480857323931,3583.4,13.529227620230209,1168.7649124482273,68.76380185232777,0.536082175925926,0.017262033065297125,16.993273148148152,1.4685970834429314

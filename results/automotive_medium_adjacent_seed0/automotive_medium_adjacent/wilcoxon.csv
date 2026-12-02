@@ -1,0 +1,7 @@
+config,baseline,n_pairs,statistic,p_value,significant_alpha05
+automotive_medium_adjacent,random,30,0.0,1.862645149230957e-09,True
+automotive_medium_adjacent,fifo,30,0.0,1.862645149230957e-09,True
+automotive_medium_adjacent,spt,30,0.0,1.862645149230957e-09,True
+automotive_medium_adjacent,srpt,30,0.0,1.862645149230957e-09,True
+automotive_medium_adjacent,srpt_setup,30,47.0,3.904104232788086e-05,True
+automotive_medium_adjacent,iterated_greedy,30,124.0,0.025633221272163866,True

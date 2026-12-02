@@ -1,0 +1,44 @@
+{
+  "_description": "Utilisation-sensitivity check: lambda=0.12 (down from 0.18 in medium.json), all else identical. Tests whether the IG > PPO margin depends on the extreme 2.3x S4 overload regime of the medium config, or holds at lower load as well.",
+  "_scenario": "Same plant, same product mix and disturbance-free setting as medium.json. Only the arrival rate is reduced.",
+  "_parameter_notes": {
+    "arrival_rate": "0.12 jobs/min -- roughly 1.03x S3 capacity and 1.22x S4 capacity at this mix, versus 1.54x/1.83x in medium.json. Computed by linear scaling of medium.json's ~583 S3 arrivals: 583 * (0.12/0.18) ~= 389 jobs reach S3 per episode (S3 cap=378, S4 cap=318, both 2-machine bottlenecks)."
+  },
+  "arrival_rate": 0.12,
+  "failure_prob": 0.0,
+  "max_jobs": 600,
+  "product_weights": [
+    0.45,
+    0.35,
+    0.2
+  ],
+  "quality_mu": 0,
+  "quality_std": 1,
+  "disassembly_mu": 10,
+  "disassembly_std": 5,
+  "insp_slope": 10,
+  "insp_inflection": 0.2,
+  "insp_time_min": 2,
+  "insp_time_max": 12,
+  "alpha": 0.0,
+  "shaping_coef": 0.0,
+  "gamma_pbrs": 0.99,
+  "setup_coef": 0.0,
+  "stage_reward": 5.0,
+  "stage_reward_rank_weighted": true,
+  "stage_reward_setup_adjusted": true,
+  "stage_reward_deferred": false,
+  "wait_coef": 0.0,
+  "scheduling_stages": [
+    3,
+    4
+  ],
+  "action_window": 10,
+  "repair_time_mu": 50.0,
+  "repair_time_sig": 10.0,
+  "TIME_STEP": 1.0,
+  "MAX_TIME": 3600,
+  "plant_config_file": "HDRSEnv/data/plant_setup.json",
+  "proc_time_cv": 0.1,
+  "_source_config": "medium_lambda012 (research repository name)"
+}

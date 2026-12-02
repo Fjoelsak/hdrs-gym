@@ -1,0 +1,11 @@
+config,setup_intensity_min,load,ig_n_finished,ppo_n_finished,source
+medium_sweep_lowsetup_medload,12.5,medium,234.9,228.7,sweep
+medium (case study),25,medium,236.8,211.9,case_study
+medium_sweep_vhighsetup_medload,37.5,medium,222.5,217.5,sweep
+medium_sweep_highsetup_medload,50,medium,207.0,205.5,sweep
+medium_sweep_xhighsetup_medload,62.5,medium,198.2,195.1,sweep
+medium_sweep_lowsetup_highload,12.5,high,235.5,229.6,sweep
+medium_sweep_medsetup_highload,25,high,233.1,212.4,sweep
+medium_sweep_vhighsetup_highload,37.5,high,221.9,219.1,sweep
+medium_sweep_highsetup_highload,50,high,211.4,208.1,sweep
+medium_sweep_xhighsetup_highload,62.5,high,197.2,196.8,sweep

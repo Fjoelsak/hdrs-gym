@@ -1,0 +1,6 @@
+config,baseline,metric,n_pairs,ppo_mean,baseline_mean,mean_diff,statistic,p_value,significant_alpha05
+dynamic_medium,random,n_finished,30,197.9,166.33,31.57,0.0,1.7083716990437344e-06,True
+dynamic_medium,fifo,n_finished,30,197.9,167.17,30.73,0.0,1.7094495621956692e-06,True
+dynamic_medium,spt,n_finished,30,197.9,170.1,27.8,0.0,1.7116069924114539e-06,True
+dynamic_medium,srpt,n_finished,30,197.9,174.57,23.33,0.0,1.7072944035498492e-06,True
+dynamic_medium,srpt_setup,n_finished,30,197.9,194.03,3.87,55.0,0.0021593739648543345,True

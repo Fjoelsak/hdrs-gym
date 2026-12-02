@@ -1,0 +1,44 @@
+{
+  "_description": "Instance-family sweep cell: setup intensity '37.5min' (S3/S4 cross-type setup = 37.5 min, same-type = 2 min) x load 'med' (arrival_rate = 0.18). Generated from medium.json to extend the setup-intensity sweep beyond the original 12.5/25/50 grid, resolving whether the IG-PPO gap peaks around 25 min or keeps rising.",
+  "_parameter_notes": {
+    "plant_config_file": "S3/S4 cross-type setup scaled to 37.5 min via plant_setup_37_5_setup.json; same-type (2 min) and S1/S2 setups unchanged.",
+    "arrival_rate": "0.18 jobs/min."
+  },
+  "arrival_rate": 0.18,
+  "failure_prob": 0.0,
+  "max_jobs": 600,
+  "product_weights": [
+    0.45,
+    0.35,
+    0.2
+  ],
+  "quality_mu": 0,
+  "quality_std": 1,
+  "disassembly_mu": 10,
+  "disassembly_std": 5,
+  "insp_slope": 10,
+  "insp_inflection": 0.2,
+  "insp_time_min": 2,
+  "insp_time_max": 12,
+  "alpha": 0.0,
+  "shaping_coef": 0.0,
+  "gamma_pbrs": 0.99,
+  "setup_coef": 0.0,
+  "stage_reward": 5.0,
+  "stage_reward_rank_weighted": true,
+  "stage_reward_setup_adjusted": true,
+  "stage_reward_deferred": false,
+  "wait_coef": 0.0,
+  "scheduling_stages": [
+    3,
+    4
+  ],
+  "action_window": 10,
+  "repair_time_mu": 50.0,
+  "repair_time_sig": 10.0,
+  "TIME_STEP": 1.0,
+  "MAX_TIME": 3600,
+  "plant_config_file": "HDRSEnv/data/plant_setup_37_5_setup.json",
+  "proc_time_cv": 0.1,
+  "_source_config": "medium_sweep_vhighsetup_medload (research repository name)"
+}

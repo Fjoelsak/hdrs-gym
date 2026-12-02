@@ -131,6 +131,12 @@ Pre-defined scenarios live as JSON files in `configs/`:
 | `smartphone_failures_weibull` | Smartphone | Weibull wear-out failures |
 | `smartphone_failures_weibull_severe` | Smartphone | Weibull wear-out, higher failure rate |
 | `automotive_medium_load` | Automotive | Five stages, two non-adjacent bottlenecks, different product mix |
+| `automotive_medium_load_adjacent` | Automotive | Agent controls the adjacent stages S3 and S4 (adjacency control) |
+| `smartphone_failures_weibull_eta{1500,750,350}` | Smartphone | Weibull failure-rate sweep |
+| `smartphone_sweep_<setup>_<load>` | Smartphone | Changeover-cost sweep (12.5 to 62.5 min) at medium and high load |
+| `smartphone_lambda012`, `smartphone_lambda015` | Smartphone | Reward-scale (lambda) variants |
+| `smartphone_pbrs` | Smartphone | Potential-based reward shaping variant |
+| `smartphone_seqreward` | Smartphone | Sequence-based rank reward (horizon 3) |
 
 Load one with `HDRSEnv.config.load_config(name)`. New scenarios can be added
 by dropping another JSON file into `configs/` following the same schema.
@@ -171,6 +177,25 @@ tests against every heuristic. Output goes to `--out-dir` (default
 `demo/analyze_episode_strategy.py` and `demo/analyze_ppo_decisions.py`
 provide deeper, episode- and decision-level comparisons between a trained
 PPO model and SetupAwareSRPT.
+
+## Results of the accompanying paper
+
+`results/` holds the evaluation data behind every table and figure of the paper
+(per-episode CSVs, 30 episodes each) and the scripts that turn them into figures.
+`results/MANIFEST.md` maps each paper item to its files, configs, seeds and commands.
+
+```bash
+# regenerate a figure from the stored CSVs
+python results/plot_reward_throughput.py      # writes results/figures/
+
+# re-run the training-free baselines (heuristics, Iterated Greedy)
+python demo/evaluation.py --agents random fifo spt srpt srpt_setup iterated_greedy     --configs smartphone_medium_load --runs 30 --scheduling-stages 3 4 --out-dir results/regen
+
+# reward diagnosis (SetupAwareSRPT vs Iterated Greedy under two rank-reward formulations)
+python demo/reward_diagnosis.py --runs 30 --out-dir results/reward_diagnosis
+```
+
+Trained PPO checkpoints are not included; the PPO rows are stored as evaluation CSVs.
 
 ## Tests
 

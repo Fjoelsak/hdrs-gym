@@ -1,0 +1,51 @@
+{
+  "_description": "Adjacency control for the automotive remanufacturing case study (E5/E7 mechanism check). Identical plant and load to automotive_medium.json -- same HDRSEnv/data/plant_automotive.json, same arrival rate, same product mix. The only change is scheduling_stages: the agent now controls S3 (cleaning, non-bottleneck) and S4 (mechanical rebuild, BOTTLENECK 2) instead of S2 and S4, so the two agent-controlled stages are adjacent. S2 (BOTTLENECK 1, diagnostics/teardown) becomes FIFO-dispatched here. This isolates whether the reward-diagnosis gap (PPO trailing iterated greedy) depends on the agent controlling two *adjacent* stages -- so a sequencing decision at the first stage directly determines the arrival order, and hence changeover cost, at the very next stage the agent also controls -- rather than on the controlled stages both being bottlenecks per se.",
+  "_scenario": "Mechanism-check companion to automotive_medium.json (E5): the smartphone case study's two agent-controlled stages (S3, S4) are adjacent; automotive_medium.json's two agent-controlled stages (S2, S4) are not, separated by a FIFO-dispatched cleaning stage. automotive_medium.json alone cannot distinguish 'adjacency matters' from 'these particular stages don't carry enough coupling' as the explanation for its near-parity result (PPO approx. IG, unlike the smartphone case's large IG advantage). This config re-runs the same plant with adjacent agent-controlled stages (S3+S4) to test the adjacency hypothesis directly: if iterated greedy's advantage over PPO reappears here, the coupling explanation is supported.",
+  "_parameter_notes": {
+    "arrival_rate": "0.13 jobs/min, unchanged from automotive_medium.json -- same load, so any change in the PPO/IG gap is attributable to scheduling_stages, not to a different operating point.",
+    "product_weights": "Unchanged bimodal mix [0.40, 0.10, 0.10, 0.40].",
+    "failure_prob": "0.0, unchanged.",
+    "scheduling_stages": "[3, 4] -- the agent controls the (non-bottleneck) cleaning stage S3 and the bottleneck rebuild stage S4, which ARE adjacent. S2 (bottleneck 1) is FIFO-dispatched here, the mirror image of automotive_medium.json where S3 was FIFO-dispatched. Note S3 carries no category-specific setup cost by design (see plant_automotive.json's _stages.S3 note) -- what changes is not S3's own switching cost but that the agent's S3 dispatch order directly determines S4's arrival sequence, and hence S4's changeover cost, without an uncontrolled stage in between.",
+    "same_type": "Unchanged.",
+    "machines_per_stage": "Unchanged [3, 2, 3, 2, 3].",
+    "proc_time_cv": "Unchanged, 0.1."
+  },
+  "arrival_rate": 0.13,
+  "failure_prob": 0.0,
+  "max_jobs": 600,
+  "product_weights": [
+    0.4,
+    0.1,
+    0.1,
+    0.4
+  ],
+  "quality_mu": 0,
+  "quality_std": 1,
+  "disassembly_mu": 10,
+  "disassembly_std": 5,
+  "insp_slope": 10,
+  "insp_inflection": 0.2,
+  "insp_time_min": 2,
+  "insp_time_max": 12,
+  "alpha": 0.0,
+  "shaping_coef": 0.0,
+  "gamma_pbrs": 0.99,
+  "setup_coef": 0.0,
+  "stage_reward": 5.0,
+  "stage_reward_rank_weighted": true,
+  "stage_reward_setup_adjusted": true,
+  "stage_reward_deferred": false,
+  "wait_coef": 0.0,
+  "scheduling_stages": [
+    3,
+    4
+  ],
+  "action_window": 10,
+  "repair_time_mu": 50.0,
+  "repair_time_sig": 10.0,
+  "TIME_STEP": 1.0,
+  "MAX_TIME": 3600,
+  "plant_config_file": "HDRSEnv/data/plant_automotive.json",
+  "proc_time_cv": 0.1,
+  "_source_config": "automotive_medium_adjacent (research repository name)"
+}
