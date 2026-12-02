@@ -211,11 +211,11 @@ failure/repair logic, and every agent.
 If you use this benchmark, please cite:
 
 ```bibtex
-@article{stein2026rankbased,
+@unpublished{stein2026rankbased,
   title   = {When rank-based rewards cap deep reinforcement learning:
              a metaheuristic benchmark for remanufacturing flow shops},
   author  = {Stein, Nicolas and Mishra, Ashutosh and Kittel, Fabian},
-  journal = {Computers \& Operations Research},
+  note    = {Manuscript under review},
   year    = {2026}
 }
 ```
