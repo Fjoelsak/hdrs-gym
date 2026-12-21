@@ -41,8 +41,8 @@ dev = [
 [project.urls]
 Repository = "https://github.com/Fjoelsak/hdrs-gym"
 
-# The scenario files in configs/ and the result deposit in results/ live at the
-# repository root and are resolved relative to it, so the package is meant to be
+# The scenario files in configs/ live at the repository root and are resolved
+# relative to it, so the package is meant to be
 # installed in editable mode from a clone (pip install -e .).
 [tool.setuptools]
 packages = ["HDRSEnv", "agents"]

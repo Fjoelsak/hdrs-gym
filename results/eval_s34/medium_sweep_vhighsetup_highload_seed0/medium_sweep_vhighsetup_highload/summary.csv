@@ -1,2 +1,0 @@
-agent,config,n_runs,total_reward_mean,total_reward_std,n_finished_mean,n_finished_std,makespan_mean,makespan_std,mean_lead_time_mean,mean_lead_time_std,mean_utilisation_mean,mean_utilisation_std,mean_queue_len_mean,mean_queue_len_std
-ppo,medium_sweep_vhighsetup_highload,30,2279.2029761904705,47.87712427414551,219.03333333333333,6.935336249158283,3592.6,6.210743380090128,1306.7174038782002,52.28653398240167,0.555087962962963,0.014401016136396268,18.451231481481482,1.3244877406697007

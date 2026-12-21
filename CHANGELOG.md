@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to HDRS-Gym are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and the project uses [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - unreleased
+
+First public release.
+
+### Added
+
+- Gymnasium environment for a circular remanufacturing flow shop: stochastic
+  arrivals, quality-dependent routing (scrap / normal / high-quality bypass),
+  sequence-dependent setup times, machine failures (Poisson or Weibull) and
+  action masking; registered as `HDRS-v0`.
+- Rank-based dense reward (default), sequence-rank variant and
+  potential-based reward shaping, selectable per configuration.
+- Baseline agents: Random, Greedy FIFO, SPT, SRPT, SetupAwareSRPT and a
+  rolling-horizon Iterated Greedy metaheuristic.
+- Recurrent (LSTM) PPO agent with action masking on RLlib, plus training,
+  evaluation and decision-analysis scripts in `demo/`.
+- Smartphone and automotive plant configurations with load, failure
+  and reward variants in `configs/`.
+- The data, sweep configurations and analysis scripts of the accompanying
+  manuscript are not part of the release; the tag `paper-v1` marks the
+  repository state that contains them.
+- Packaging via `pyproject.toml` with optional extras `rl` and `dev`,
+  `CITATION.cff`, test suite and GitHub Actions CI.
+
+[1.0.0]: https://github.com/Fjoelsak/hdrs-gym/releases/tag/v1.0.0

@@ -31,8 +31,9 @@ Alongside the environment, this repository provides:
 - Two pre-configured case studies (smartphone and automotive remanufacturing)
   at several load and failure conditions
 
-This code accompanies a manuscript currently under review; `results/` holds
-the data behind its tables and figures. See [Citation](#citation) below.
+This code accompanies a manuscript currently under review; its data are
+reachable via the tag `paper-v1` (see [below](#results-of-the-accompanying-paper)).
+See [Citation](#citation) below.
 
 ## Installation
 
@@ -43,8 +44,8 @@ pip install -e ".[rl,dev]"   # environment, all agents incl. PPO, tests
 pip install -e ".[dev]"      # environment and non-learned baselines only, no Ray/Torch
 ```
 
-Install in editable mode from the clone: the scenario files in `configs/` and
-the result deposit in `results/` are read from the repository root. The pinned
+Install in editable mode from the clone: the scenario files in `configs/` are
+read from the repository root. The pinned
 `requirements.txt` (with Ray/Torch) and `requirements-dev.txt` (without) remain
 available for reproducing the paper environment exactly.
 
@@ -136,10 +137,6 @@ Pre-defined scenarios live as JSON files in `configs/`:
 | `smartphone_failures_weibull` | Smartphone | Weibull wear-out failures |
 | `smartphone_failures_weibull_severe` | Smartphone | Weibull wear-out, higher failure rate |
 | `automotive_medium_load` | Automotive | Five stages, two non-adjacent bottlenecks, different product mix |
-| `automotive_medium_load_adjacent` | Automotive | Agent controls the adjacent stages S3 and S4 (adjacency control) |
-| `smartphone_failures_weibull_eta{1500,750,350}` | Smartphone | Weibull failure-rate sweep |
-| `smartphone_sweep_<setup>_<load>` | Smartphone | Changeover-cost sweep (12.5 to 62.5 min) at medium and high load |
-| `smartphone_lambda012`, `smartphone_lambda015` | Smartphone | Reward-scale (lambda) variants |
 | `smartphone_pbrs` | Smartphone | Potential-based reward shaping variant |
 | `smartphone_seqreward` | Smartphone | Sequence-based rank reward (horizon 3) |
 
@@ -185,22 +182,15 @@ PPO model and SetupAwareSRPT.
 
 ## Results of the accompanying paper
 
-`results/` holds the evaluation data behind every table and figure of the paper
-(per-episode CSVs, 30 episodes each) and the scripts that turn them into figures.
-`results/MANIFEST.md` maps each paper item to its files, configs, seeds and commands.
+The evaluation data, sweep configurations and analysis scripts of the
+accompanying manuscript are kept out of this package. The tag `paper-v1` marks
+the state of this repository that holds them in `results/` (with
+`results/MANIFEST.md` mapping every table and figure to files, configs, seeds
+and commands); check it out to reproduce the paper:
 
 ```bash
-# regenerate a figure from the stored CSVs
-python results/plot_reward_throughput.py      # writes results/figures/
-
-# re-run the training-free baselines (heuristics, Iterated Greedy)
-python demo/evaluation.py --agents random fifo spt srpt srpt_setup iterated_greedy     --configs smartphone_medium_load --runs 30 --scheduling-stages 3 4 --out-dir results/regen
-
-# reward diagnosis (SetupAwareSRPT vs Iterated Greedy under two rank-reward formulations)
-python demo/reward_diagnosis.py --runs 30 --out-dir results/reward_diagnosis
+git checkout paper-v1
 ```
-
-Trained PPO checkpoints are not included; the PPO rows are stored as evaluation CSVs.
 
 ## Tests
 

@@ -1,6 +1,0 @@
-config,baseline,n_pairs,statistic,p_value,significant_alpha05
-dynamic_medium_weibull_eta750,random,30,0.0,1.862645149230957e-09,True
-dynamic_medium_weibull_eta750,fifo,30,0.0,1.862645149230957e-09,True
-dynamic_medium_weibull_eta750,spt,30,0.0,1.862645149230957e-09,True
-dynamic_medium_weibull_eta750,srpt,30,0.0,1.862645149230957e-09,True
-dynamic_medium_weibull_eta750,srpt_setup,30,0.0,1.862645149230957e-09,True

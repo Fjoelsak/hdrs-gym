@@ -1,6 +1,0 @@
-config,baseline,metric,n_pairs,ppo_mean,baseline_mean,mean_diff,statistic,p_value,significant_alpha05
-dynamic_medium_weibull_eta750,random,n_finished,30,201.37,168.23,33.13,0.0,1.7213435893906393e-06,True
-dynamic_medium_weibull_eta750,fifo,n_finished,30,201.37,170.83,30.53,0.0,1.7072944035498492e-06,True
-dynamic_medium_weibull_eta750,spt,n_finished,30,201.37,173.67,27.7,0.0,1.7159286750586906e-06,True
-dynamic_medium_weibull_eta750,srpt,n_finished,30,201.37,178.17,23.2,0.0,1.6976242500698797e-06,True
-dynamic_medium_weibull_eta750,srpt_setup,n_finished,30,201.37,198.97,2.4,120.0,0.09704690427251736,False

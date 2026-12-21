@@ -1,6 +1,0 @@
-config,baseline,n_pairs,statistic,p_value,significant_alpha05
-dynamic_medium_weibull_high,random,30,0.0,1.862645149230957e-09,True
-dynamic_medium_weibull_high,fifo,30,0.0,1.862645149230957e-09,True
-dynamic_medium_weibull_high,spt,30,205.0,0.583757072687149,False
-dynamic_medium_weibull_high,srpt,30,155.0,0.11417667381465435,False
-dynamic_medium_weibull_high,srpt_setup,30,0.0,1.862645149230957e-09,True

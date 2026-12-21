@@ -1,2 +1,0 @@
-agent,config,n_runs,total_reward_mean,total_reward_std,n_finished_mean,n_finished_std,makespan_mean,makespan_std,mean_lead_time_mean,mean_lead_time_std,mean_utilisation_mean,mean_utilisation_std,mean_queue_len_mean,mean_queue_len_std
-ppo,automotive_medium_adjacent,30,1627.946362433862,35.74894988639239,174.4,5.64859864627207,3582.9,16.5072711251739,1119.0024975387462,67.97133799340136,0.4992101851851852,0.0062046802944239225,17.50354814814815,0.7692342880181732
