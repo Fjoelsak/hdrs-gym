@@ -7,7 +7,7 @@ name = "hdrs-gym"
 version = "1.0.0"
 description = "Gymnasium benchmark for scheduling in circular remanufacturing flow shops, with dispatching-rule, iterated greedy and PPO baselines"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = { file = "LICENSE.txt" }
 authors = [
     { name = "Nicolas Stein" },
     { name = "Ashutosh Mishra" },
