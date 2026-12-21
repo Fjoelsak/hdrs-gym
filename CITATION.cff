@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use HDRS-Gym, please cite it as below."
+title: "HDRS-Gym: a Gymnasium benchmark for scheduling in circular remanufacturing flow shops"
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/Fjoelsak/hdrs-gym"
+type: software
+authors:
+  - family-names: Stein
+    given-names: Nicolas
+  - family-names: Mishra
+    given-names: Ashutosh
+  - family-names: Kittel
+    given-names: Fabian
+keywords:
+  - reinforcement learning
+  - scheduling
+  - remanufacturing
+  - flow shop
+  - sequence-dependent setup times
+  - iterated greedy
+  - gymnasium

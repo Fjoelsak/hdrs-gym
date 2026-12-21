@@ -35,7 +35,7 @@ def minimal_env(tmp_path):
     return env
 
 
-def test_get_observation_structure_and_values(minimal_env):
+def test_get_observation_structure_and_values(minimal_env, monkeypatch):
     env = minimal_env
     n_products = env._n_products  # 3 in dummy_plant.json
 
@@ -70,8 +70,8 @@ def test_get_observation_structure_and_values(minimal_env):
     mock_machine_S2.is_failed = False
     mock_machine_S2.age_since_repair = 0.0
 
-    type(env.machine_Manager).number_of_stages = PropertyMock(return_value=2)
-    type(env.machine_Manager).max_machines_per_stage = PropertyMock(return_value=1)
+    monkeypatch.setattr(type(env.machine_Manager), "number_of_stages", PropertyMock(return_value=2))
+    monkeypatch.setattr(type(env.machine_Manager), "max_machines_per_stage", PropertyMock(return_value=1))
     env.machine_Manager.get_machines_by_stage = MagicMock(side_effect=lambda stage: {
         "S1": [mock_machine_S1],
         "S2": [mock_machine_S2],
@@ -386,7 +386,7 @@ def test_obs_machine_last_product_in_default_obs(base_config):
     assert np.all(obs['machine_last_product'] == 0.0)
 
 
-def test_observation_busy_machine_shows_remaining_time(minimal_env):
+def test_observation_busy_machine_shows_remaining_time(minimal_env, monkeypatch):
     # A busy machine must show its remaining_time normalised by MAX_TIME, not 0
     env = minimal_env
 
@@ -398,8 +398,8 @@ def test_observation_busy_machine_shows_remaining_time(minimal_env):
     mock_machine.is_failed = False
     mock_machine.age_since_repair = 0.0
 
-    type(env.machine_Manager).number_of_stages = PropertyMock(return_value=1)
-    type(env.machine_Manager).max_machines_per_stage = PropertyMock(return_value=1)
+    monkeypatch.setattr(type(env.machine_Manager), "number_of_stages", PropertyMock(return_value=1))
+    monkeypatch.setattr(type(env.machine_Manager), "max_machines_per_stage", PropertyMock(return_value=1))
     env.job_manager.get_queue = MagicMock(return_value=[])
     env.machine_Manager.get_machines_by_stage = MagicMock(return_value=[mock_machine])
 

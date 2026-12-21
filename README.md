@@ -25,32 +25,28 @@ Alongside the environment, this repository provides:
 
 - A maskable, recurrent (LSTM) PPO agent built on [RLlib](https://docs.ray.io/en/latest/rllib/index.html)
 - Five dispatching-rule baselines (Random, FIFO, SPT, SRPT, SetupAwareSRPT)
-- A rolling-horizon **Iterated Greedy** metaheuristic baseline — the class of
-  method the scheduling literature actually recommends for sequence-dependent
-  setups, and the reference most DRL-for-scheduling papers omit
+- A rolling-horizon **Iterated Greedy** metaheuristic baseline, an established
+  method for flow shops with sequence-dependent setups, in the same interface
+  as the learned and rule-based agents
 - Two pre-configured case studies (smartphone and automotive remanufacturing)
   at several load and failure conditions
 
-This code accompanies the paper *"When rank-based rewards cap deep
-reinforcement learning: a metaheuristic benchmark for remanufacturing flow
-shops"*. See [Citation](#citation) below.
+This code accompanies a manuscript currently under review; `results/` holds
+the data behind its tables and figures. See [Citation](#citation) below.
 
 ## Installation
 
 ```bash
 git clone https://github.com/Fjoelsak/hdrs-gym.git
 cd hdrs-gym
-pip install -r requirements.txt
+pip install -e ".[rl,dev]"   # environment, all agents incl. PPO, tests
+pip install -e ".[dev]"      # environment and non-learned baselines only, no Ray/Torch
 ```
 
-Training and evaluating PPO models requires `ray[rllib]` and `torch`, both in
-`requirements.txt`. If you only want to run the environment and the
-non-learned baselines, or run the test suite, `requirements-dev.txt` is a
-lighter install with no Ray/Torch dependency:
-
-```bash
-pip install -r requirements-dev.txt
-```
+Install in editable mode from the clone: the scenario files in `configs/` and
+the result deposit in `results/` are read from the repository root. The pinned
+`requirements.txt` (with Ray/Torch) and `requirements-dev.txt` (without) remain
+available for reproducing the paper environment exactly.
 
 ## Quickstart
 
@@ -72,6 +68,16 @@ while not done:
 
 n_finished = len(env.job_manager.get_finished_jobs())
 print(f"Finished {n_finished} jobs")
+```
+
+The environment is also registered with Gymnasium:
+
+```python
+import gymnasium as gym
+import HDRSEnv  # registers HDRS-v0
+from HDRSEnv.config import load_config
+
+env = gym.make("HDRS-v0", config=load_config("smartphone_medium_load"))
 ```
 
 ## Environment
@@ -99,9 +105,8 @@ system). See `HDRSEnv/manufactoring_env.py` for the full feature list.
 
 **Reward**: a rank-based dense reward by default — each assignment is scored
 by its rank among the currently available alternatives under a setup-aware
-cost function (see the paper's Section 4 for the full derivation and why this
-common reward family caps a trained policy below what a metaheuristic can
-reach). Potential-based shaping is available as an alternative
+cost function. This reward is maximised by the greedy SetupAwareSRPT rule;
+see the accompanying paper for the derivation and its consequences. Potential-based shaping is available as an alternative
 (`shaping_coef`, `stage_reward=0.0`).
 
 **Episode termination**: `time >= MAX_TIME` or `finished_jobs == max_jobs`.
@@ -204,19 +209,24 @@ pytest tests/
 ```
 
 Unit and integration tests covering the environment, job lifecycle, machine
-failure/repair logic, and every agent.
+failure/repair logic, the Gymnasium registration, and every agent. The
+Iterated Greedy tests check that it is deterministic for a fixed RNG and that
+it reduces to SetupAwareSRPT at horizon 1.
 
 ## Citation
 
-If you use this benchmark, please cite:
+If you use this benchmark, please cite the software (metadata in
+[`CITATION.cff`](CITATION.cff); GitHub's "Cite this repository" button
+exports it):
 
 ```bibtex
-@unpublished{stein2026rankbased,
-  title   = {When rank-based rewards cap deep reinforcement learning:
-             a metaheuristic benchmark for remanufacturing flow shops},
+@software{stein2026hdrsgym,
+  title   = {{HDRS-Gym}: a Gymnasium benchmark for scheduling in
+             circular remanufacturing flow shops},
   author  = {Stein, Nicolas and Mishra, Ashutosh and Kittel, Fabian},
-  note    = {Manuscript under review},
-  year    = {2026}
+  version = {1.0.0},
+  year    = {2026},
+  url     = {https://github.com/Fjoelsak/hdrs-gym}
 }
 ```
 

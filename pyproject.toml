@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hdrs-gym"
+version = "1.0.0"
+description = "Gymnasium benchmark for scheduling in circular remanufacturing flow shops, with dispatching-rule, iterated greedy and PPO baselines"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Nicolas Stein" },
+    { name = "Ashutosh Mishra" },
+    { name = "Fabian Kittel" },
+]
+requires-python = ">=3.10"
+dependencies = [
+    "gymnasium>=1.0",
+    "numpy~=1.26.4",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.optional-dependencies]
+# Training and evaluating the PPO agent (RLlib old API stack).
+rl = [
+    "torch>=2.5",
+    "ray[rllib]~=2.40.0",
+    "tensorboard~=2.20.0",
+]
+dev = [
+    "pytest",
+    "pytest-cov",
+]
+
+[project.urls]
+Repository = "https://github.com/Fjoelsak/hdrs-gym"
+
+# The scenario files in configs/ and the result deposit in results/ live at the
+# repository root and are resolved relative to it, so the package is meant to be
+# installed in editable mode from a clone (pip install -e .).
+[tool.setuptools]
+packages = ["HDRSEnv", "agents"]
+
+[tool.setuptools.package-data]
+HDRSEnv = ["data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

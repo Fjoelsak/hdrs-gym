@@ -96,4 +96,4 @@ training command).
 - Trained PPO checkpoints are not included (size); evaluation CSVs are.
 - `tab:reward-diagnosis` was recomputed with `demo/reward_diagnosis.py`; the original
   one-off replay was not preserved.
-- The `tab:reward-diagnosis` replay (30 episodes, seeds 0-29) reproduces SetupAwareSRPT exactly (213.6 jobs, 2673 reward, as in `eval_s34_heuristics`). Iterated Greedy gives 232.5 jobs / 2462 reward in the replay versus 236.8 / 2469 in `eval_s34_heuristics`, so its search is not bit-reproducible across runs; the qualitative result (lower reward, more jobs) is the same.
+- The `tab:reward-diagnosis` replay (30 episodes, seeds 0-29) reproduces SetupAwareSRPT exactly (213.6 jobs, 2673 reward, as in `eval_s34_heuristics`). Iterated Greedy gives 232.5 jobs / 2462 reward in the replay versus 236.8 / 2469 in `eval_s34_heuristics`, because IG is deterministic only given its RNG stream and the replay draws a different stream (different streams move the mean by a few jobs); the qualitative result (lower reward, more jobs) is the same.
