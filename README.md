@@ -141,7 +141,26 @@ Pre-defined scenarios live as JSON files in `configs/`:
 | `smartphone_seqreward` | Smartphone | Sequence-based rank reward (horizon 3) |
 
 Load one with `HDRSEnv.config.load_config(name)`. New scenarios can be added
-by dropping another JSON file into `configs/` following the same schema.
+by dropping another JSON file into `configs/` following the same schema, or
+kept anywhere and loaded by path: `load_config("path/to/scenario.json")`
+resolves the scenario's `plant_config_file` relative to the scenario file.
+
+## Example: a user-defined plant
+
+`examples/powertools/` defines a plant and scenario that are not part of the
+bundled configurations (remanufacturing of electric power tools, two days of
+operation with Weibull failures, processing-time noise and rework) and
+evaluates all non-learned agents on it:
+
+```bash
+python examples/powertools/run_example.py --runs 30 --out example.csv
+python examples/powertools/run_example.py --set arrival_rate=0.09   # override a scenario value
+python examples/powertools/run_example.py --gantt gantt.png         # Gantt chart of one IG episode
+```
+
+`env.render()` draws a Gantt chart of the episode so far and returns the
+matplotlib figure without showing it; call `plt.show()` or
+`fig.savefig(path)`.
 
 ## Training PPO
 

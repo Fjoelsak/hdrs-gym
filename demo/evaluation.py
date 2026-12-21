@@ -163,9 +163,11 @@ def _run_episode(env: TTAEnvironment, agent, obs: dict, info: dict) -> dict:
 # Agent factory
 # ---------------------------------------------------------------------------
 
-def _build_agent(agent_name: str, env: TTAEnvironment, ppo_model_path: str | None = None):
+def _build_agent(agent_name: str, env: TTAEnvironment, ppo_model_path: str | None = None,
+                 seed: int | None = None):
+    """Construct the named agent; ``seed`` seeds the random agent's generator."""
     if agent_name == "random":
-        return RandomAgent(env)
+        return RandomAgent(env, seed=seed)
     if agent_name == "fifo":
         return GreedyFIFOAgent(env)
     if agent_name == "spt":
@@ -255,7 +257,7 @@ def evaluate(
         seed = base_seed + run_idx
         env = TTAEnvironment(cfg, seed=seed)
         obs, info = env.reset(seed=seed)
-        agent = _build_agent(agent_name, env, ppo_model_path)
+        agent = _build_agent(agent_name, env, ppo_model_path, seed=seed)
         metrics = _run_episode(env, agent, obs, info)
         metrics["run"] = run_idx
         metrics["seed"] = seed

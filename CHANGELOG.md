@@ -16,12 +16,16 @@ First public release.
   action masking; registered as `HDRS-v0`.
 - Rank-based dense reward (default), sequence-rank variant and
   potential-based reward shaping, selectable per configuration.
-- Baseline agents: Random, Greedy FIFO, SPT, SRPT, SetupAwareSRPT and a
-  rolling-horizon Iterated Greedy metaheuristic.
+- Baseline agents: Random (seedable), Greedy FIFO, SPT, SRPT, SetupAwareSRPT
+  and a rolling-horizon Iterated Greedy metaheuristic.
 - Recurrent (LSTM) PPO agent with action masking on RLlib, plus training,
   evaluation and decision-analysis scripts in `demo/`.
 - Smartphone and automotive plant configurations with load, failure
-  and reward variants in `configs/`.
+  and reward variants in `configs/`; `load_config` also accepts the path
+  of a user-defined scenario file.
+- `examples/powertools/`: a user-defined plant and scenario with an
+  evaluation and Gantt-chart script.
+- `render()` returns a matplotlib Gantt chart of the episode.
 - The data, sweep configurations and analysis scripts of the accompanying
   manuscript are not part of the release; the tag `paper-v1` marks the
   repository state that contains them.

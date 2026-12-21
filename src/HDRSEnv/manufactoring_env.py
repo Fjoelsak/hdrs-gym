@@ -6,7 +6,6 @@ import numpy as np
 import gymnasium as gym
 from gymnasium import spaces
 import matplotlib.pyplot as plt
-import matplotlib.cm as cm
 
 # Canonical ordering of queue-level observation features.
 # Subsets are always built in this order, regardless of how obs_features is specified.
@@ -1026,14 +1025,20 @@ class TTAEnvironment(gym.Env):
 
         Displays completed stages as solid bars, currently running stages as
         hatched bars, machine failure periods as gray hatched bars, and job
-        arrival markers on a virtual arrival row.
+        arrival markers on a virtual arrival row. Bar colours identify jobs.
+
+        Returns
+        -------
+        matplotlib.figure.Figure
+            The chart. It is not shown; call ``plt.show()`` or
+            ``fig.savefig(path)`` as needed.
         """
         fig, ax = plt.subplots(figsize=(16, 8))
 
         machine_height = 0.8
         gap = 0.2
 
-        colormap = cm.get_cmap('tab20')
+        colormap = plt.get_cmap('tab20')
 
         def job_color(job_id):
             return colormap(job_id % 20)
@@ -1048,8 +1053,8 @@ class TTAEnvironment(gym.Env):
         plotted_arrivals = set()
 
         # 1) Plot jobs in process_log
-        for idx, (job_id, arrival_time, product_id, recycle_prob, stages) in enumerate(self.job_manager.get_process_log()):
-            color = job_color(idx)
+        for job_id, arrival_time, product_id, recycle_prob, stages in self.job_manager.get_process_log():
+            color = job_color(job_id)
             if job_id not in plotted_arrivals:
                 ax.plot(arrival_time, arrival_y, marker='v', color=color, markersize=8)
                 plotted_arrivals.add(job_id)
@@ -1066,50 +1071,49 @@ class TTAEnvironment(gym.Env):
                     plotted_arrivals.add(job.id)
                 self._plot_job_stages(ax, job.id, job.stages, color, machine_ypos, machine_height)
 
-            # 3) Plot running jobs on machines
-            for stage_label, machines in self.machine_Manager.get_all_machines_grouped_by_stage().items():
-                for machine_idx, machine in enumerate(machines):
-                    if not machine.is_busy or not machine.current_job:
-                        continue
+        # 3) Plot running jobs on machines
+        for stage_label, machines in self.machine_Manager.get_all_machines_grouped_by_stage().items():
+            for machine_idx, machine in enumerate(machines):
+                if not machine.is_busy or not machine.current_job:
+                    continue
 
-                    job = machine.current_job
-                    color = job_color(job.id)
-                    if job.id not in plotted_arrivals:
-                        ax.plot(job.arrival_time, arrival_y, marker='v', color=color, markersize=8)
-                        plotted_arrivals.add(job.id)
-                    self._plot_job_stages(ax, job.id, job.stages, color, machine_ypos, machine_height)
+                job = machine.current_job
+                color = job_color(job.id)
+                if job.id not in plotted_arrivals:
+                    ax.plot(job.arrival_time, arrival_y, marker='v', color=color, markersize=8)
+                    plotted_arrivals.add(job.id)
+                self._plot_job_stages(ax, job.id, job.stages, color, machine_ypos, machine_height)
 
-                    # Progress bar for running stage
-                    start = machine.start_time
-                    elapsed = self.time - start
+                # Progress bar for running stage
+                start = machine.start_time
+                elapsed = self.time - start
 
-                    if stage_label == "Insp" or stage_label == "DA":
-                        label = stage_label
-                    else:
-                        label = f"{stage_label}-M{machine_idx}"
+                if stage_label == "Insp" or stage_label == "DA":
+                    label = stage_label
+                else:
+                    label = f"{stage_label}-M{machine_idx}"
 
-                    ypos = machine_ypos.get(label)
-                    if ypos is None:
-                        print(f"Unknown label for running machine: {label}")
-                        continue
+                ypos = machine_ypos.get(label)
+                if ypos is None:
+                    continue
 
-                    ax.barh(
-                        y=ypos + machine_height / 2,
-                        width=elapsed,
-                        left=start,
-                        height=machine_height,
-                        color=color,
-                        edgecolor='red',
-                        alpha=0.5,
-                        hatch='//'
-                    )
-                    ax.text(
-                        start + elapsed / 2, ypos + machine_height / 2,
-                        str(job.id),
-                        ha='center', va='center',
-                        fontsize=8,
-                        color='red'
-                    )
+                ax.barh(
+                    y=ypos + machine_height / 2,
+                    width=elapsed,
+                    left=start,
+                    height=machine_height,
+                    color=color,
+                    edgecolor='red',
+                    alpha=0.5,
+                    hatch='//'
+                )
+                ax.text(
+                    start + elapsed / 2, ypos + machine_height / 2,
+                    str(job.id),
+                    ha='center', va='center',
+                    fontsize=8,
+                    color='red'
+                )
 
         # 4) Plot machine failures
         for stage_label, machines in self.machine_Manager.get_all_machines_grouped_by_stage().items():
@@ -1128,7 +1132,7 @@ class TTAEnvironment(gym.Env):
                         hatch='xx'
                     )
 
-        # Achsen konfigurieren
+        # Axes
         y_ticks = [pos + machine_height / 2 for pos in machine_ypos.values()]
         ax.set_yticks(y_ticks)
         ax.set_yticklabels(machine_labels)
@@ -1137,7 +1141,7 @@ class TTAEnvironment(gym.Env):
         ax.set_title("Job processing on machines over time")
         ax.grid(True, axis='x', linestyle='--', alpha=0.5)
 
-        plt.show()
+        return fig
 
     def _plot_job_stages(self, ax, job_id, stages, color, machine_ypos, machine_height):
         """

@@ -1,0 +1,32 @@
+{
+  "_description": "Illustrative plant: remanufacturing of electric power tools. Returned tools (N=4 components: motor, gearbox, electronics, housing) are disassembled and assessed (DA), then pass three stages before final inspection (Insp).",
+  "_stages": {
+    "S1": "Cleaning and component testing (2 machines).",
+    "S2": "Repair and rework of motor and gearbox (1 machine, bottleneck). Cross-type changeover 20 min (jig and tool change), same type 2 min.",
+    "S3": "Reassembly and end-of-line test (2 machines). Cross-type changeover 12 min (test program and fixture), same type 1 min."
+  },
+  "_products": {
+    "0": "Corded drill. Motor and gearbox dominate the repair effort at S2.",
+    "1": "Cordless drill. Electronics and battery interface dominate; longer reassembly and test at S3."
+  },
+  "_setup_time_note": "setup_time[from_product][to_product][stage] in minutes.",
+  "N": 4,
+  "Q": 3,
+  "machines_per_stage": [2, 1, 2],
+  "setup_time": [
+    [[1.0, 2.0, 1.0], [6.0, 20.0, 12.0]],
+    [[6.0, 20.0, 12.0], [1.0, 2.0, 1.0]]
+  ],
+  "product_configs": {
+    "0": {
+      "_name": "Corded drill",
+      "proc_time_new":      [[2.0, 1.5, 0.5, 1.0], [5.0, 4.0, 0.5, 0.5], [3.0, 2.0, 1.0, 2.0]],
+      "proc_time_recycled": [[2.5, 2.0, 0.5, 1.0], [4.0, 3.0, 0.5, 0.5], [2.5, 2.0, 1.0, 1.5]]
+    },
+    "1": {
+      "_name": "Cordless drill",
+      "proc_time_new":      [[1.5, 1.0, 2.0, 1.0], [2.0, 2.0, 3.0, 0.5], [5.0, 3.0, 6.0, 2.0]],
+      "proc_time_recycled": [[2.0, 1.5, 2.5, 1.0], [1.5, 1.5, 2.5, 0.5], [4.0, 2.5, 5.0, 1.5]]
+    }
+  }
+}

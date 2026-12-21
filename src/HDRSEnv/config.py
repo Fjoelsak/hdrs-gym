@@ -8,29 +8,40 @@ _REPO_ROOT = _SRC_DIR.parent
 _CONFIGS_DIR = _REPO_ROOT / "configs"
 
 
-def load_config(name: str) -> dict:
+def load_config(name: str | Path) -> dict:
     """
-    Load a named environment configuration from ``configs/<name>.json``.
+    Load an environment configuration by name or from a JSON file.
 
-    Documentation-only keys (prefixed with ``_``) are stripped. The
-    ``plant_config_file`` path (e.g. ``HDRSEnv/data/plant_setup.json``) is
-    resolved to an absolute path relative to the ``src/`` directory so the
-    config can be used from any working directory.
+    A bare name such as ``'smartphone_medium_load'`` loads the bundled
+    ``configs/<name>.json``; its ``plant_config_file`` (e.g.
+    ``HDRSEnv/data/plant_setup.json``) is resolved relative to the ``src/``
+    directory. A path to a ``.json`` file loads a user-defined scenario; its
+    ``plant_config_file`` is resolved relative to the scenario file's own
+    directory, so a scenario and its plant can be kept side by side.
+
+    Documentation-only keys (prefixed with ``_``) are stripped. The plant
+    path is made absolute so the config can be used from any working
+    directory.
 
     Parameters
     ----------
-    name : str
-        Configuration name, e.g. ``'low'``, ``'medium'``, ``'high'``.
+    name : str or Path
+        Bundled configuration name, or path to a scenario ``.json`` file.
 
     Returns
     -------
     dict
         Configuration dict ready to pass to ``TTAEnvironment``.
     """
-    path = _CONFIGS_DIR / f"{name}.json"
+    if str(name).endswith(".json"):
+        path = Path(name).resolve()
+        plant_base = path.parent
+    else:
+        path = _CONFIGS_DIR / f"{name}.json"
+        plant_base = _SRC_DIR
     with open(path) as f:
         cfg = json.load(f)
     for k in [k for k in cfg if k.startswith("_")]:
         del cfg[k]
-    cfg["plant_config_file"] = str(_SRC_DIR / cfg["plant_config_file"])
+    cfg["plant_config_file"] = str(plant_base / cfg["plant_config_file"])
     return cfg
