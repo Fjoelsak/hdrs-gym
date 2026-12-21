@@ -45,6 +45,7 @@ Repository = "https://github.com/Fjoelsak/hdrs-gym"
 # relative to it, so the package is meant to be
 # installed in editable mode from a clone (pip install -e .).
 [tool.setuptools]
+package-dir = { "" = "src" }
 packages = ["HDRSEnv", "agents"]
 
 [tool.setuptools.package-data]
@@ -52,3 +53,4 @@ HDRSEnv = ["data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]

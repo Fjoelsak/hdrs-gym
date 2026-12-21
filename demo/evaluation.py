@@ -42,7 +42,7 @@ import numpy as np
 from scipy import stats
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO_ROOT))
+sys.path.insert(0, str(_REPO_ROOT / "src"))
 
 from HDRSEnv.manufactoring_env import TTAEnvironment
 from HDRSEnv.config import load_config

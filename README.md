@@ -83,7 +83,7 @@ env = gym.make("HDRS-v0", config=load_config("smartphone_medium_load"))
 
 ## Environment
 
-`TTAEnvironment` (`HDRSEnv/manufactoring_env.py`) models a plant with a
+`TTAEnvironment` (`src/HDRSEnv/manufactoring_env.py`) models a plant with a
 disassembly/quality-assessment stage, a configurable number of sequential
 processing stages, and a final inspection stage. Disassembly and inspection
 are handled automatically; the agent controls job assignment at one or more
@@ -102,7 +102,7 @@ final action is always NOOP. Hard action masking is supported via
 recycled-component fraction, wait time, processing-time and remaining-time
 ranks, a same-type/changeover indicator), per-machine state (remaining time,
 last product type, failure/age), and global features (elapsed time, jobs in
-system). See `HDRSEnv/manufactoring_env.py` for the full feature list.
+system). See `src/HDRSEnv/manufactoring_env.py` for the full feature list.
 
 **Reward**: a rank-based dense reward by default — each assignment is scored
 by its rank among the currently available alternatives under a setup-aware
@@ -116,13 +116,13 @@ see the accompanying paper for the derivation and its consequences. Potential-ba
 
 | Agent | File | Description |
 |---|---|---|
-| `RandomAgent` | `agents/RandomAgent.py` | Uniformly random valid action |
-| `GreedyFIFOAgent` | `agents/GreedyFIFOAgent.py` | Oldest job first |
-| `SPTAgent` | `agents/SPTAgent.py` | Shortest processing time at the current stage |
-| `SRPTAgent` | `agents/SRPTAgent.py` | Shortest total remaining processing time |
-| `SetupAwareSRPTAgent` | `agents/SetupAwareSRPTAgent.py` | SRPT plus setup cost, the strongest dispatching rule |
-| `IteratedGreedyAgent` | `agents/IteratedGreedyAgent.py` | Rolling-horizon iterated greedy; reduces to SetupAwareSRPT at horizon 1 |
-| `PPOAgent` | `agents/PPOAgent.py` | Maskable recurrent PPO via RLlib |
+| `RandomAgent` | `src/agents/RandomAgent.py` | Uniformly random valid action |
+| `GreedyFIFOAgent` | `src/agents/GreedyFIFOAgent.py` | Oldest job first |
+| `SPTAgent` | `src/agents/SPTAgent.py` | Shortest processing time at the current stage |
+| `SRPTAgent` | `src/agents/SRPTAgent.py` | Shortest total remaining processing time |
+| `SetupAwareSRPTAgent` | `src/agents/SetupAwareSRPTAgent.py` | SRPT plus setup cost, the strongest dispatching rule |
+| `IteratedGreedyAgent` | `src/agents/IteratedGreedyAgent.py` | Rolling-horizon iterated greedy; reduces to SetupAwareSRPT at horizon 1 |
+| `PPOAgent` | `src/agents/PPOAgent.py` | Maskable recurrent PPO via RLlib |
 
 ## Configurations
 

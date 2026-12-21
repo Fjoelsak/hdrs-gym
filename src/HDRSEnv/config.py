@@ -3,7 +3,8 @@
 import json
 from pathlib import Path
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent
+_SRC_DIR = Path(__file__).resolve().parent.parent
+_REPO_ROOT = _SRC_DIR.parent
 _CONFIGS_DIR = _REPO_ROOT / "configs"
 
 
@@ -12,8 +13,9 @@ def load_config(name: str) -> dict:
     Load a named environment configuration from ``configs/<name>.json``.
 
     Documentation-only keys (prefixed with ``_``) are stripped. The
-    ``plant_config_file`` path is resolved to an absolute path relative to
-    the repository root so the config can be used from any working directory.
+    ``plant_config_file`` path (e.g. ``HDRSEnv/data/plant_setup.json``) is
+    resolved to an absolute path relative to the ``src/`` directory so the
+    config can be used from any working directory.
 
     Parameters
     ----------
@@ -30,5 +32,5 @@ def load_config(name: str) -> dict:
         cfg = json.load(f)
     for k in [k for k in cfg if k.startswith("_")]:
         del cfg[k]
-    cfg["plant_config_file"] = str(_REPO_ROOT / cfg["plant_config_file"])
+    cfg["plant_config_file"] = str(_SRC_DIR / cfg["plant_config_file"])
     return cfg

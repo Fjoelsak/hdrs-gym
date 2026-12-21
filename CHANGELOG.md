@@ -25,7 +25,7 @@ First public release.
 - The data, sweep configurations and analysis scripts of the accompanying
   manuscript are not part of the release; the tag `paper-v1` marks the
   repository state that contains them.
-- Packaging via `pyproject.toml` with optional extras `rl` and `dev`,
+- Packaging via `pyproject.toml` (`src/` layout) with optional extras `rl` and `dev`,
   `CITATION.cff`, test suite and GitHub Actions CI.
 
 [1.0.0]: https://github.com/Fjoelsak/hdrs-gym/releases/tag/v1.0.0
