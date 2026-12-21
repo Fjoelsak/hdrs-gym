@@ -163,8 +163,7 @@ def _run_episode(env: TTAEnvironment, agent, obs: dict, info: dict) -> dict:
 # Agent factory
 # ---------------------------------------------------------------------------
 
-def _build_agent(agent_name: str, env: TTAEnvironment, ppo_model_path: str | None = None,
-                 ppo_model_type: str = "lstm"):
+def _build_agent(agent_name: str, env: TTAEnvironment, ppo_model_path: str | None = None):
     if agent_name == "random":
         return RandomAgent(env)
     if agent_name == "fifo":
@@ -194,7 +193,7 @@ def _build_agent(agent_name: str, env: TTAEnvironment, ppo_model_path: str | Non
         # actor process -- are unused overhead that competes for CPUs with
         # any other Ray cluster running concurrently (e.g. a training run).
         return PPOAgent(
-            env.env_config, model_path=ppo_model_path, model_type=ppo_model_type,
+            env.env_config, model_path=ppo_model_path,
             for_inference=True,
         )
     raise ValueError(f"Unknown agent: {agent_name!r}")
@@ -209,7 +208,6 @@ def evaluate(
     config_name: str,
     n_runs: int,
     ppo_model_path: str | None = None,
-    ppo_model_type: str = "lstm",
     base_seed: int = 0,
     obs_features: list[str] | None = None,
     args_scheduling_stages: list[int] | None = None,
@@ -257,7 +255,7 @@ def evaluate(
         seed = base_seed + run_idx
         env = TTAEnvironment(cfg, seed=seed)
         obs, info = env.reset(seed=seed)
-        agent = _build_agent(agent_name, env, ppo_model_path, ppo_model_type)
+        agent = _build_agent(agent_name, env, ppo_model_path)
         metrics = _run_episode(env, agent, obs, info)
         metrics["run"] = run_idx
         metrics["seed"] = seed
@@ -397,10 +395,6 @@ def _parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument(
-        "--ppo-model-type", choices=["lstm", "attention"], default="lstm",
-        help="Model architecture of the PPO checkpoint (lstm or attention).",
-    )
-    parser.add_argument(
         "--obs-features", nargs="+", default=None, metavar="FEATURE",
         help=(
             "Observation features to pass to TTAEnvironment. Must match the features "
@@ -454,7 +448,6 @@ def main() -> None:
             results = evaluate(
                 agent_name, config_name, args.runs,
                 ppo_model_path=ppo_path,
-                ppo_model_type=args.ppo_model_type,
                 base_seed=args.seed,
                 obs_features=args.obs_features,
                 args_scheduling_stages=args.scheduling_stages,

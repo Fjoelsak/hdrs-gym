@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Train a PPO agent (LSTM or Attention) with hard action masking on TTAEnvironment via RLlib.
+Train a recurrent (LSTM) PPO agent with hard action masking on TTAEnvironment via RLlib.
 
 Pre-defined configurations are available in configs/ (see _CONFIG_NAMES below
 for the full list). Multiple seeds can be trained in one call; each run is
@@ -13,9 +13,6 @@ python demo/train_ppo.py
 
 # high-load config, 3 seeds
 python demo/train_ppo.py --config smartphone_high_load --seeds 0 1 2
-
-# attention model with BC init
-python demo/train_ppo.py --model-type attention --bc-checkpoint demo/demos/bc_weights.pt
 
 # custom output directory
 python demo/train_ppo.py --out-dir /data/models/hdrs
@@ -138,10 +135,6 @@ def parse_args():
         help="Discount factor gamma. Must match gamma_pbrs in the config file.",
     )
     parser.add_argument(
-        "--model-type", choices=["lstm", "attention"], default="lstm",
-        help="Policy model architecture.",
-    )
-    parser.add_argument(
         "--checkpoint-freq", type=int, default=20,
         help="Save a checkpoint every N training iterations.",
     )
@@ -237,7 +230,7 @@ def train_one(config: dict, seed: int, args) -> str:
         "s" + "".join(str(s) for s in sorted(args.scheduling_stages))
         if args.scheduling_stages else "sAll"
     )
-    run_name = f"{args.config}_{args.model_type}_{obs_tag}_{sched_tag}_seed{seed}"
+    run_name = f"{args.config}_lstm_{obs_tag}_{sched_tag}_seed{seed}"
     run_dir = os.path.join(args.out_dir, run_name)
     os.makedirs(run_dir, exist_ok=True)
 
@@ -275,7 +268,6 @@ def train_one(config: dict, seed: int, args) -> str:
     agent = PPOAgent(
         env_config=run_config,
         model_path=args.restore_from if args.restore_from is not None else None,
-        model_type=args.model_type,
         n_workers=args.n_workers,
         lr=args.lr,
         gamma=args.gamma_ppo,

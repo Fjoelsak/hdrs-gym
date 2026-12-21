@@ -213,12 +213,11 @@ def run_comparison(
     ppo_model_path: str,
     n_episodes: int,
     base_seed: int,
-    ppo_model_type: str = "lstm",
 ) -> list[dict]:
     cfg = load_config(config_name)
     sched_stage_ids = cfg.get("scheduling_stages", list(range(1, 5)))
 
-    ppo_agent = PPOAgent(cfg, model_path=ppo_model_path, model_type=ppo_model_type)
+    ppo_agent = PPOAgent(cfg, model_path=ppo_model_path)
 
     rows = []
     for ep in range(n_episodes):
@@ -319,7 +318,6 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--ppo-model", required=True, metavar="PATH")
     parser.add_argument("--episodes", type=int, default=10)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--ppo-model-type", choices=["lstm", "attention"], default="lstm")
     parser.add_argument("--out-dir", default="demo/results/episode_strategy")
     return parser.parse_args()
 
@@ -336,7 +334,6 @@ def main() -> None:
         ppo_model_path=args.ppo_model,
         n_episodes=args.episodes,
         base_seed=args.seed,
-        ppo_model_type=args.ppo_model_type,
     )
 
     _save_csv(rows, out_dir / "episode_strategy.csv")

@@ -133,17 +133,10 @@ def test_reset_lstm_state_sets_none():
 
 def test_select_action_initialises_lstm_state_on_first_call():
     """LSTM model: _lstm_state is populated after the first select_action call."""
-    agent = _make_agent(model_type="lstm")
+    agent = _make_agent()
     assert agent._lstm_state is None
     agent.select_action({"action_mask": np.ones(21)})
     assert agent._lstm_state is not None
-
-
-def test_select_action_attention_state_stays_none():
-    """Attention model: _lstm_state remains None (no hidden state)."""
-    agent = _make_agent(model_type="attention")
-    agent.select_action({"action_mask": np.ones(21)})
-    assert agent._lstm_state is None
 
 
 def test_select_action_passes_state_to_compute_single_action():
@@ -170,19 +163,11 @@ def test_select_action_uses_explore_false():
 
 
 def test_lstm_state_updated_after_select_action():
-    agent = _make_agent(model_type="lstm")
+    agent = _make_agent()
     new_state = [np.ones(256), np.ones(256)]
     agent.algo.compute_single_action.return_value = (0, new_state, {})
     agent.select_action({"action_mask": np.ones(21)})
     assert agent._lstm_state is new_state
-
-
-def test_attention_select_action_does_not_pass_state():
-    """Attention model calls compute_single_action without a state kwarg."""
-    agent = _make_agent(model_type="attention")
-    agent.select_action({"action_mask": np.ones(21)})
-    _, kwargs = agent.algo.compute_single_action.call_args
-    assert "state" not in kwargs
 
 
 # ---------------------------------------------------------------------------

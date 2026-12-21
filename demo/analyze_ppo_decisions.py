@@ -133,7 +133,6 @@ def run_analysis(
     ppo_model_path: str,
     n_episodes: int,
     base_seed: int,
-    ppo_model_type: str = "lstm",
 ) -> list[dict]:
     """
     Run n_episodes evaluation episodes with PPO and return a list of per-decision
@@ -142,7 +141,7 @@ def run_analysis(
     cfg = load_config(config_name)
     sched_stage_ids = cfg.get("scheduling_stages", list(range(1, 5)))
 
-    ppo_agent = PPOAgent(cfg, model_path=ppo_model_path, model_type=ppo_model_type)
+    ppo_agent = PPOAgent(cfg, model_path=ppo_model_path)
 
     decisions = []
 
@@ -345,10 +344,6 @@ def _parse_args() -> argparse.Namespace:
         help="Base seed. Episode i uses seed base_seed + i.",
     )
     parser.add_argument(
-        "--ppo-model-type", choices=["lstm", "attention"], default="lstm",
-        help="Model architecture of the checkpoint.",
-    )
-    parser.add_argument(
         "--out-dir", default="demo/results/decision_analysis",
         help="Output directory for CSV files.",
     )
@@ -367,7 +362,6 @@ def main() -> None:
         ppo_model_path=args.ppo_model,
         n_episodes=args.episodes,
         base_seed=args.seed,
-        ppo_model_type=args.ppo_model_type,
     )
 
     _save_csv(decisions, out_dir / "decisions.csv")

@@ -1,20 +1,10 @@
 """
 RLlib-based PPO agent for TTAEnvironment.
 
-Supports two model architectures selectable via the ``model_type`` parameter:
-
-* ``"lstm"``      — ActionMaskLSTMModel: FC trunk → LSTM → pi/vf heads.
-                    Carries hidden state across time steps within an episode.
-                    Better when long-range temporal dependencies matter.
-
-* ``"attention"`` — ActionMaskAttentionModel: queue tokens → Transformer
-                    encoder → mean-pool → FC → pi/vf heads.
-                    Stateless (no hidden state). Better when the current
-                    observation already captures all decision-relevant context,
-                    as is typical in job-scheduling environments.
-
-Both models apply hard action masking via obs["action_mask"], setting invalid
-action logits to -1e10 before softmax.
+The policy is ActionMaskLSTMModel: FC trunk → LSTM → pi/vf heads. It carries
+hidden state across time steps within an episode and applies hard action
+masking via obs["action_mask"], setting invalid action logits to -1e10 before
+softmax.
 """
 
 import csv
@@ -27,11 +17,9 @@ from ray.rllib.models import ModelCatalog
 from ray.tune.registry import register_env
 
 from agents.ActionMaskLSTMModel import ActionMaskLSTMModel
-from agents.ActionMaskAttentionModel import ActionMaskAttentionModel
 
-# Register custom models so RLlib can look them up by name.
+# Register the custom model so RLlib can look it up by name.
 ModelCatalog.register_custom_model("action_mask_lstm", ActionMaskLSTMModel)
-ModelCatalog.register_custom_model("action_mask_attention", ActionMaskAttentionModel)
 
 
 def _ckpt_path(result) -> str:
@@ -71,24 +59,14 @@ class PPOAgent:
         TTAEnvironment config dict (same as passed to TTAEnvironment()).
     model_path : str or None
         Path to an RLlib checkpoint directory to restore from.
-    model_type : str
-        ``"lstm"`` (default) or ``"attention"``.
     n_workers : int
         Number of parallel rollout workers (default 4).
     lstm_cell_size : int
-        LSTM hidden state size (default 256). Only used when model_type="lstm".
+        LSTM hidden state size (default 256).
+    lstm_max_seq_len : int
+        Truncated BPTT window (default 20).
     fcnet_hiddens : list[int]
-        FC hidden layers before LSTM / after attention (default [256, 256] for
-        lstm, [256] for attention).
-    attn_d_model : int
-        Attention embedding dimension (default 128). Only used when
-        model_type="attention".
-    attn_n_heads : int
-        Number of attention heads (default 4). Only used when
-        model_type="attention".
-    attn_n_layers : int
-        Number of TransformerEncoder layers (default 1). Only used when
-        model_type="attention".
+        FC hidden layers before the LSTM (default [256, 256]).
     for_inference : bool
         When True (and model_path is set), stop the restored checkpoint's
         remote rollout workers immediately after loading: select_action()
@@ -120,51 +98,32 @@ class PPOAgent:
         self,
         env_config: dict,
         model_path: Optional[str] = None,
-        model_type: str = "lstm",
         n_workers: int = 4,
         lstm_cell_size: int = 256,
         lstm_max_seq_len: int = 20,
         fcnet_hiddens: Optional[list] = None,
-        attn_d_model: int = 128,
-        attn_n_heads: int = 4,
-        attn_n_layers: int = 1,
         for_inference: bool = False,
         **ppo_kwargs,
     ):
         self.env_config = env_config
-        self.model_type = model_type
 
         merged = {**self._DEFAULT_PPO_KWARGS, **ppo_kwargs}
 
-        if model_type == "attention":
-            if fcnet_hiddens is None:
-                fcnet_hiddens = [256]
-            model_cfg = {
-                "custom_model": "action_mask_attention",
-                "custom_model_config": {
-                    "d_model":        attn_d_model,
-                    "n_heads":        attn_n_heads,
-                    "n_attn_layers":  attn_n_layers,
-                    "fcnet_hiddens":  fcnet_hiddens,
-                },
-                "_disable_preprocessor_api": True,
-            }
-        else:
-            if fcnet_hiddens is None:
-                fcnet_hiddens = [256, 256]
-            model_cfg = {
-                "custom_model": "action_mask_lstm",
-                "custom_model_config": {
-                    "lstm_cell_size": lstm_cell_size,
-                    "fcnet_hiddens":  fcnet_hiddens,
-                },
-                "_disable_preprocessor_api": True,
-                # Truncated BPTT window. Must be long enough to cover the
-                # delay between a setup decision and its reward consequence.
-                # At S3/S4 a cross-type setup costs 25 min → job completes
-                # ~30-60 steps later, so seq_len >= 64 is recommended.
-                "max_seq_len": lstm_max_seq_len,
-            }
+        if fcnet_hiddens is None:
+            fcnet_hiddens = [256, 256]
+        model_cfg = {
+            "custom_model": "action_mask_lstm",
+            "custom_model_config": {
+                "lstm_cell_size": lstm_cell_size,
+                "fcnet_hiddens":  fcnet_hiddens,
+            },
+            "_disable_preprocessor_api": True,
+            # Truncated BPTT window. Must be long enough to cover the
+            # delay between a setup decision and its reward consequence.
+            # At S3/S4 a cross-type setup costs 25 min → job completes
+            # ~30-60 steps later, so seq_len >= 64 is recommended.
+            "max_seq_len": lstm_max_seq_len,
+        }
 
         self._config = (
             PPOConfig()
@@ -258,23 +217,19 @@ class PPOAgent:
         -------
         int
         """
-        if self.model_type == "attention":
-            result = self.algo.compute_single_action(obs, explore=False)
-        else:
-            if self._lstm_state is None:
-                self._lstm_state = self.algo.get_policy().get_initial_state()
-            result = self.algo.compute_single_action(
-                obs,
-                state=self._lstm_state,
-                explore=False,
-            )
+        if self._lstm_state is None:
+            self._lstm_state = self.algo.get_policy().get_initial_state()
+        result = self.algo.compute_single_action(
+            obs,
+            state=self._lstm_state,
+            explore=False,
+        )
 
         # compute_single_action returns either (action, state, info) or just action
-        # depending on the RLlib version and whether the model is recurrent.
+        # depending on the RLlib version.
         if isinstance(result, tuple):
             action = result[0]
-            if self.model_type != "attention":
-                self._lstm_state = result[1]
+            self._lstm_state = result[1]
         else:
             action = result
 
