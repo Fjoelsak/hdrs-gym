@@ -179,7 +179,7 @@ class TTAEnvironment(gym.Env):
         # the existing SRPT-style ranking by remaining pipeline time only.
         self.stage_reward_setup_adjusted = config.get('stage_reward_setup_adjusted', False)
         # When > 1 (and setup_adjusted=True): rank candidates by the cost of the
-        # best greedy H-step continuation starting at that candidate, instead of
+        # greedy H-step continuation starting at that candidate, instead of
         # by its own single-step effective remaining time -- a sequence-based
         # rank reward used as an actual training signal rather than a post-hoc
         # replay score. H=1 (default) reproduces the single-step ranking exactly.
@@ -443,7 +443,7 @@ class TTAEnvironment(gym.Env):
                                 ]
                                 if self.stage_reward_sequence_horizon > 1:
                                     # Sequence-rank training signal: rank each candidate by
-                                    # the cost of the best greedy H-step continuation starting
+                                    # the cost of the greedy H-step continuation starting
                                     # with it, not its own single-step cost.
                                     times = [
                                         self._sequence_effective_time(
@@ -731,7 +731,7 @@ class TTAEnvironment(gym.Env):
 
     def _sequence_effective_time(self, window, start_idx, stage_k, available_machines, horizon):
         """
-        Cost of the best greedy H-step continuation starting at ``window[start_idx]``,
+        Cost of the greedy H-step continuation starting at ``window[start_idx]``,
         used as the sequence-rank training signal.
 
         Simulates the machine state (last product type per available machine)
@@ -760,7 +760,7 @@ class TTAEnvironment(gym.Env):
         Returns
         -------
         float
-            Accumulated effective time over the best greedy H-step sequence
+            Accumulated effective time over the greedy H-step sequence
             beginning with ``window[start_idx]``. Equals
             ``_effective_remaining_time(window[start_idx], ...)`` when
             horizon <= 1.

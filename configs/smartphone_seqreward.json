@@ -2,7 +2,7 @@
   "_description": "Medium-load smartphone scenario with the sequence-based rank reward: candidates are ranked by a greedy H-step lookahead instead of a single step.",
   "_scenario": "Same plant, arrivals and reward weights as smartphone_medium_load.json; only stage_reward_sequence_horizon differs.",
   "_parameter_notes": {
-    "stage_reward_sequence_horizon": "3 -- each candidate is ranked by the cost of the best greedy 3-step continuation starting with it (TTAEnvironment._sequence_effective_time), similar to how IteratedGreedyAgent scores a candidate ordering. H=1 (default) gives the single-step rank by effective remaining time."
+    "stage_reward_sequence_horizon": "3 -- each candidate is ranked by the cost of the greedy 3-step continuation starting with it (TTAEnvironment._sequence_effective_time), similar to how IteratedGreedyAgent scores a candidate ordering. H=1 (default) gives the single-step rank by effective remaining time."
   },
   "arrival_rate": 0.18,
   "failure_prob": 0.0,
