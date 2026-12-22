@@ -1,11 +1,11 @@
 {
-  "_description": "Medium-load configuration, reward-family ablation (B4): potential-based shaping (PBRS) replaces the rank-weighted stage reward as the sole dense training signal. Same plant, arrivals and disturbance-free setting as medium.json -- only the reward terms differ.",
-  "_scenario": "Identical environment to medium.json. Used to test whether the reward-vs-algorithm diagnosis (Section 6) is specific to rank-based rewards or holds for dense rewards in general: PBRS is theoretically policy-invariant (Ng et al. 1999) and is not a ranking relative to the current decision window, so it is not subject to the paper's structural argument about why rank rewards induce a greedy ceiling.",
+  "_description": "Medium-load smartphone scenario with potential-based reward shaping (PBRS) as the only dense reward signal instead of the rank-weighted assignment reward.",
+  "_scenario": "Same plant, arrivals and disturbance-free setting as smartphone_medium_load.json; only the reward terms differ. Example of a shaped reward: PBRS (Ng et al. 1999) leaves the optimal policy unchanged when its discount matches the agent's.",
   "_parameter_notes": {
-    "stage_reward": "0.0 -- the rank-weighted assignment reward is fully disabled for this condition.",
-    "shaping_coef": "1.0 -- PBRS is now the only dense per-step signal. Phi(s) = -remaining_time_on_machines / MAX_TIME (manufactoring_env.py:618-663).",
-    "gamma_pbrs": "0.99 -- matches the PPO discount factor gamma in Table tab:ppo-params, required for PBRS policy-invariance (Ng et al. 1999); the environment default of 0.999 would break the invariance guarantee against this paper's PPO hyperparameters.",
-    "alpha": "0.0 -- job-completion reward stays disabled, consistent with medium.json; PBRS is dense enough on its own to test in isolation."
+    "stage_reward": "0.0 -- rank-weighted assignment reward disabled.",
+    "shaping_coef": "1.0 -- PBRS is the only dense per-step signal. Phi(s) = -(remaining work of the jobs currently on stage machines, at their current and all downstream stages) / MAX_TIME, see TTAEnvironment._compute_phi.",
+    "gamma_pbrs": "0.99 -- must equal the PPO discount factor (default 0.99 in demo/train_ppo.py) to keep PBRS policy-invariant; the environment default of 0.999 would not match.",
+    "alpha": "0.0 -- job-completion reward disabled, so PBRS is used in isolation."
   },
   "arrival_rate": 0.18,
   "failure_prob": 0.0,

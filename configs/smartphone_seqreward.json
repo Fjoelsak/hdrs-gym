@@ -1,8 +1,8 @@
 {
-  "_description": "Reviewer-motivated experiment: PPO actually trained on the sequence-based rank reward (Equation eq:seq-eff), not just replay-scored by it. Same plant and arrivals as medium.json; only stage_reward_sequence_horizon differs.",
-  "_scenario": "Tests whether an agent trained to maximise the H-step sequence rank reaches the same ceiling as the single-step-trained agent, which is what the paper's structural argument (Section 7.2) predicts but only demonstrates via a post-hoc replay of already-trained/deterministic policies (Table tab:reward-diagnosis). If PPO trained on this reward still lands near SetupAwareSRPT/IteratedGreedy's sequence-scored level rather than closing the gap to IteratedGreedy's throughput, that is direct evidence for the paper's claim that lengthening the reward's horizon does not fix the misalignment -- not just an argument about replayed trajectories.",
+  "_description": "Medium-load smartphone scenario with the sequence-based rank reward: candidates are ranked by a greedy H-step lookahead instead of a single step.",
+  "_scenario": "Same plant, arrivals and reward weights as smartphone_medium_load.json; only stage_reward_sequence_horizon differs.",
   "_parameter_notes": {
-    "stage_reward_sequence_horizon": "3 -- matches the horizon already used for the replay-based reward diagnosis in Table tab:reward-diagnosis (H=3), so the trained result is directly comparable to that table's numbers. Candidates are ranked by the cost of the best greedy H-step continuation starting at each candidate (manufactoring_env.py:_sequence_effective_time), mirroring how IteratedGreedyAgent scores a candidate ordering, rather than by their own single-step effective time (H=1, the default used everywhere else in the paper)."
+    "stage_reward_sequence_horizon": "3 -- each candidate is ranked by the cost of the best greedy 3-step continuation starting with it (TTAEnvironment._sequence_effective_time), similar to how IteratedGreedyAgent scores a candidate ordering. H=1 (default) gives the single-step rank by effective remaining time."
   },
   "arrival_rate": 0.18,
   "failure_prob": 0.0,
