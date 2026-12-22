@@ -108,11 +108,15 @@ class TTAEnvironment(gym.Env):
       stage_reward * (1 - rank_norm) is paid when the job completes its stage
       (~5-42 step delay). Shorter remaining pipeline → reward arrives sooner.
 
-    The PBRS shaping term (Ng et al. 1999) ensures theoretical policy-
-    invariance for the machine-tick component. Only jobs currently on machines
-    contribute to Phi (queued jobs are excluded). Each machine tick reduces
-    remaining_time and raises Phi, giving a dense per-step signal. NOOP
-    leaves Phi = 0, yielding zero shaping — no incentive to let queues grow.
+    The PBRS shaping term (Ng et al. 1999) is an optional add-on to a base
+    reward such as the job-completion reward ``alpha``; it is off by default
+    (``shaping_coef = 0``). Because the discounted sum of the shaping terms
+    telescopes, it leaves the optimal policy of the base reward unchanged when
+    ``gamma_pbrs`` equals the agent's discount factor. It does not define an
+    objective of its own: with every other reward term set to zero, all
+    policies are (almost) equally good. Only jobs currently on machines
+    contribute to Phi (queued jobs are excluded), so NOOP on an idle plant
+    yields zero shaping.
     """
 
     def __init__(self, config, seed=None):
@@ -127,7 +131,7 @@ class TTAEnvironment(gym.Env):
             Optional keys:
                 ``TIME_STEP`` (default 1.0),
                 ``MAX_TIME`` (default 1000),
-                ``shaping_coef`` (default 1.0, PBRS shaping weight),
+                ``shaping_coef`` (default 0.0, PBRS shaping weight; off),
                 ``gamma_pbrs`` (default 0.999, PBRS discount — must match PPO gamma),
                 ``setup_coef`` (default 0.0, cross-type changeover penalty weight),
                 ``stage_reward`` (default 0.0, per-completion reward for agent-controlled stages),
@@ -145,9 +149,9 @@ class TTAEnvironment(gym.Env):
         self.env_config = config
 
         self.alpha = config['alpha']
-        # PBRS shaping coefficient: weight of the potential-based shaping term.
-        # Set to 0 to disable shaping (pure sparse reward).
-        self.shaping_coef = config.get('shaping_coef', 1.0)
+        # PBRS shaping coefficient: weight of the potential-based shaping term,
+        # meant as an add-on to a base reward (e.g. alpha). 0 (default) disables it.
+        self.shaping_coef = config.get('shaping_coef', 0.0)
         # Discount factor used in the PBRS term F = gamma_pbrs * Phi(s') - Phi(s).
         # Must match the PPO gamma to preserve policy-invariance of PBRS.
         self.gamma_pbrs = config.get('gamma_pbrs', 0.999)
@@ -636,23 +640,18 @@ class TTAEnvironment(gym.Env):
         """
         Compute the PBRS state potential Phi(s).
 
-        Phi(s) = -remaining_time_on_machines / MAX_TIME
+        Phi(s) = -(remaining work of the jobs on stage machines) / MAX_TIME
 
-        Only jobs currently being processed on stage machines contribute.
-        Jobs waiting in queues are excluded.
+        The remaining work of a job on a machine is its remaining time at the
+        current stage (including any running setup) plus its estimated
+        processing times at all downstream stages. Jobs waiting in queues are
+        excluded, so a plant with idle machines has Phi = 0.
 
-        This gives a dense per-step credit assignment signal: as a machine
-        works through a job, remaining_time decreases each tick and Phi rises,
-        providing immediate reward for the assignment decision.
-
-        Excluding queued jobs removes the NOOP-hacking flaw of the original
-        design: queued jobs made Phi very negative, and with gamma < 1 the
-        steady-state term (gamma-1)*Phi > 0 rewarded letting queues grow
-        rather than processing jobs.
-
-        With queues excluded, NOOP gives Phi = 0 always → shaping = 0.
-        Active assignment → Phi dips (job starts on machine), then rises
-        each tick until the job finishes → net positive shaping per job.
+        Assigning a job lowers Phi; Phi then rises as the machines work the
+        job off. The discounted sum of the shaping terms telescopes, so the
+        shaping term changes how reward is distributed over time but not
+        which policy is optimal for the base reward (given gamma_pbrs equals
+        the agent's discount factor).
 
         Returns
         -------

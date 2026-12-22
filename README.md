@@ -107,8 +107,9 @@ system). See `src/HDRSEnv/manufactoring_env.py` for the full feature list.
 **Reward**: a rank-based dense reward by default — each assignment is scored
 by its rank among the currently available alternatives under a setup-aware
 cost function. This reward is maximised by the greedy SetupAwareSRPT rule;
-see the accompanying paper for the derivation and its consequences. Potential-based shaping is available as an alternative
-(`shaping_coef`, `stage_reward=0.0`).
+see the accompanying paper for the derivation and its consequences. Potential-based shaping (`shaping_coef`, off by default) can be added on top
+of the sparse job-completion reward (`alpha`), as in `smartphone_low_load` and
+`smartphone_high_load`; on its own it defines no objective.
 
 **Episode termination**: `time >= MAX_TIME` or `finished_jobs == max_jobs`.
 
@@ -137,7 +138,6 @@ Pre-defined scenarios live as JSON files in `configs/`:
 | `smartphone_failures_weibull` | Smartphone | Weibull wear-out failures |
 | `smartphone_failures_weibull_severe` | Smartphone | Weibull wear-out, higher failure rate |
 | `automotive_medium_load` | Automotive | Five stages, two non-adjacent bottlenecks, different product mix |
-| `smartphone_pbrs` | Smartphone | Potential-based reward shaping variant |
 | `smartphone_seqreward` | Smartphone | Sequence-based rank reward (horizon 3) |
 
 Load one with `HDRSEnv.config.load_config(name)`. New scenarios can be added

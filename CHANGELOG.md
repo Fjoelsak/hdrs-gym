@@ -14,8 +14,9 @@ First public release.
   arrivals, quality-dependent routing (scrap / normal / high-quality bypass),
   sequence-dependent setup times, machine failures (Poisson or Weibull) and
   action masking; registered as `HDRS-v0`.
-- Rank-based dense reward (default), sequence-rank variant and
-  potential-based reward shaping, selectable per configuration.
+- Rank-based dense reward (default), sequence-rank variant, sparse
+  job-completion reward and optional potential-based shaping on top of it
+  (off by default), selectable per configuration.
 - Baseline agents: Random (seedable), Greedy FIFO, SPT, SRPT, SetupAwareSRPT
   and a rolling-horizon Iterated Greedy metaheuristic.
 - Recurrent (LSTM) PPO agent with action masking on RLlib, plus training,
