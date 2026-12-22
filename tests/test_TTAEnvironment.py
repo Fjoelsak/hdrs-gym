@@ -355,6 +355,66 @@ def test_aging_reward_only_for_assignments(base_config):
     assert any(r > 0.0 for r in assign_rewards)
 
 
+def _make_job(env, job_id, product_id, recycle, recycle_est):
+    """Build a normal-quality job that is ready to enter stage 1."""
+    jm = env.job_manager
+    job = Job(job_id, product_id, 0.0, env.time, jm.product_configs[product_id],
+              jm.quality_mu, jm.quality_std)
+    job.recycle_prob = np.array(recycle, dtype=float)
+    job.new_part_prob = 1 - job.recycle_prob
+    job.recycle_prob_est = np.array(recycle_est, dtype=float)
+    job.stage_index = 0
+    return job
+
+
+def test_machine_choice_ignores_processing_noise(base_config, tmp_path):
+    """The job goes to the machine with the smaller setup, whatever the noise.
+
+    S1 has two machines: one last ran another type (cross-type setup), the
+    other the job's own type. With a large processing-time CV, comparing
+    sampled times would often pick the cross-type machine.
+    """
+    import json
+    with open('tests/dummy_plant.json') as f:
+        plant = json.load(f)
+    plant['machines_per_stage'] = [2, 1, 1, 1]
+    plant_file = tmp_path / 'plant_two_machines.json'
+    plant_file.write_text(json.dumps(plant))
+
+    base_config.update({
+        'plant_config_file': str(plant_file), 'scheduling_stages': [1],
+        'proc_time_cv': 2.0, 'arrival_rate': 1e-6,
+    })
+    for seed in range(20):
+        env = TTAEnvironment(base_config, seed=seed)
+        env.reset(seed=seed)
+        cross, same = env.machine_Manager.get_machines_by_stage('S1')
+        cross.last_product_type, same.last_product_type = 1, 0
+        job = _make_job(env, 0, 0, [1, 0, 1, 0, 1], [1, 0, 1, 0, 1])
+        env.job_manager.enqueue_job('S1', job)
+        env.step(0)
+        assert same.current_job is job, f"seed {seed}: job went to the cross-type machine"
+
+
+def test_setup_adjusted_rank_uses_inspected_condition(base_config):
+    """Under inspection error, the reward ranking uses what the agent observes."""
+    base_config['inspection_error'] = 0.3
+    env = TTAEnvironment(base_config, seed=0)
+    env.reset(seed=0)
+    jm = env.job_manager
+    # True condition: all components reused; inspected: none reused.
+    job = _make_job(env, 0, 0, [1, 1, 1, 1, 1], [0, 0, 0, 0, 0])
+    machines = env.machine_Manager.get_machines_by_stage('S1')
+
+    expected = (jm._setup_time_matrix[0, 0, 0]
+                + jm._base_stage_time(job, 0, use_estimate=True)[0]
+                + jm.get_remaining_pipeline_time(job, from_stage_k=1))
+    true_value = jm._base_stage_time(job, 0)[0]
+    assert true_value != jm._base_stage_time(job, 0, use_estimate=True)[0]
+    assert env._effective_remaining_time(job, 0, machines) == pytest.approx(expected)
+    assert env._sequence_effective_time([job], 0, 0, machines, 3) == pytest.approx(expected)
+
+
 
 
 def test_obs_product_id_is_one_hot(base_config):

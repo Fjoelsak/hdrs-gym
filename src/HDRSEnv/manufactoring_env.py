@@ -45,10 +45,13 @@ class TTAEnvironment(gym.Env):
 
     Observation space
     -----------------
-    Controlled by ``config['obs_features']`` (default: ``['recycle_prob', 'wait_time',
-    'est_proc_time', 'global']``).
+    Controlled by ``config['obs_features']`` (default: ``_DEFAULT_OBS_FEATURES``).
+    Queue features are listed in ``_ALL_QUEUE_FEATURES``. The rank features
+    (``proc_time_rank``, ``remaining_pipeline_rank``) ignore setup times, unlike the
+    setup-adjusted rank reward.
 
-    Dict with two mandatory and up to three optional arrays:
+    Dict with three mandatory and up to five optional arrays:
+        ``action_mask``        shape (Q × action_window + 1,) — 1 for feasible actions.
         ``queue``              shape (Q, action_window, F) — per-job feature vectors,
                                normalised to [0, 1]; zero-padded for empty slots.
                                F = total features from selected queue features;
@@ -58,7 +61,11 @@ class TTAEnvironment(gym.Env):
         ``machine_last_product`` shape (Q, max_machines, n_products) — one-hot product type
                                last processed by each machine (zero if no job completed yet).
                                Only present when ``'machine_last_product'`` is in ``obs_features``.
-        ``global``             shape (4,) — [time/MAX_TIME, jobs_in_system/max_jobs,
+        ``machine_is_failed``  shape (Q, max_machines) — 1 if the machine is down.
+                               Only present when ``'machine_is_failed'`` is in ``obs_features``.
+        ``machine_age``        shape (Q, max_machines) — normalised time since last repair.
+                               Only present when ``'machine_age'`` is in ``obs_features``.
+        ``global``           shape (4,) — [time/MAX_TIME, jobs_in_system/max_jobs,
                                finished_jobs/max_jobs, failed_machines/total_stage_machines].
                                Only present when ``'global'`` is in ``obs_features``.
         ``queue_composition``  shape (Q, n_products) — fraction of each product type in
@@ -135,9 +142,10 @@ class TTAEnvironment(gym.Env):
                 ``stage_reward`` (default 0.0, per-completion reward for agent-controlled stages),
                 ``obs_features`` (default ``_DEFAULT_OBS_FEATURES``) — list of features
                     to include in the observation.  Valid queue-level values are
-                    ``'product_id'``, ``'recycle_prob'``, ``'wait_time'``,
-                    ``'est_proc_time'``, ``'remaining_pipeline_time'``; include
-                    ``'global'`` and ``'machine_last_product'`` for additional context.
+                    listed in ``_ALL_QUEUE_FEATURES``; further keys are
+                    ``'machine_last_product'``, ``'machine_is_failed'``,
+                    ``'machine_age'``, ``'global'`` and ``'queue_composition'``.
+                    See docs/environment.md.
         seed : int or None
             Seed forwarded to JobManager and MachineManager for reproducibility.
         """
@@ -483,10 +491,12 @@ class TTAEnvironment(gym.Env):
                     available_machines = [m for m in machines if m.is_available()]
 
                     if available_machines:
-                        # Auto-select: machine with minimum total processing time
+                        # Auto-select: machine with minimum expected total time
                         # (proc_time + setup_time) for this job — prefers same product type.
+                        # Uses the deterministic estimate so the choice does not depend on
+                        # processing-time noise; only the chosen machine draws a sample.
                         def _machine_cost(m):
-                            return self.job_manager.get_stage_time(
+                            return self.job_manager.get_stage_time_estimate(
                                 job, stage_k, last_product_type=m.last_product_type
                             )
                         machine = min(available_machines, key=_machine_cost)
@@ -722,8 +732,9 @@ class TTAEnvironment(gym.Env):
 
         setup = jm._setup_time_matrix[from_p, job.product_id, stage_k]
 
-        # Base proc time at current stage (deterministic estimate, without setup).
-        base_proc, _ = jm._base_stage_time(job, stage_k)
+        # Base proc time at current stage (deterministic estimate on the inspected
+        # condition, without setup), so the reward uses only information the agent has.
+        base_proc, _ = jm._base_stage_time(job, stage_k, use_estimate=True)
 
         remaining = jm.get_remaining_pipeline_time(job, from_stage_k=stage_k + 1)
 
@@ -790,7 +801,7 @@ class TTAEnvironment(gym.Env):
             else:
                 best_i, from_p = None, job.product_id
             setup = jm._setup_time_matrix[from_p, job.product_id, stage_k]
-            base_proc, _ = jm._base_stage_time(job, stage_k)
+            base_proc, _ = jm._base_stage_time(job, stage_k, use_estimate=True)
             remaining = jm.get_remaining_pipeline_time(job, from_stage_k=stage_k + 1)
             return best_i, setup + base_proc + remaining
 
@@ -821,12 +832,9 @@ class TTAEnvironment(gym.Env):
         Returns
         -------
         dict
-            ``queue``: float32 array (Q, action_window, F) — per-job feature vectors,
-                zero-padded for empty slots.  F equals the number of active queue features.
-            ``machine_rem_time``: float32 array (Q, max_machines) — remaining processing times.
-            ``global`` *(optional)*: float32 array (3,) — [time/MAX_TIME, finished/max_jobs,
-                failed_stage_machines/total_stage_machines]. Present only when ``'global'``
-                was included in ``obs_features``.
+            Keys as described in the class docstring and docs/environment.md:
+            ``action_mask``, ``queue``, ``machine_rem_time`` and the optional
+            arrays selected by ``obs_features``.
         """
         n_sched_stages = len(self._agent_stage_ids)
 
