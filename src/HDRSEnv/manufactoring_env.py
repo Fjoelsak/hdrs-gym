@@ -412,7 +412,9 @@ class TTAEnvironment(gym.Env):
         # Action execution: decode (stage, job_idx), auto-select machine.
         setup_reward = 0.0
         assign_stage_reward = 0.0
-        wait_rank_norm = 0.0  # default: treat as longest-waiting if no assignment action runs
+        wait_rank_norm = 0.0
+        # The aging reward is paid only for an actual assignment, never for NOOP.
+        job_assigned = False
         action_lookup = self.get_action_lookup()
         if action < len(action_lookup):
             stage_label, job_idx = action_lookup[action]
@@ -493,6 +495,7 @@ class TTAEnvironment(gym.Env):
                         )
                         job.stage_remaining = processing_time
                         machine.assign_job(job, self.time)
+                        job_assigned = True
 
                         if self.setup_coef > 0.0:
                             from_p = (machine.last_product_type
@@ -537,7 +540,8 @@ class TTAEnvironment(gym.Env):
         else:
             deferred_stage_reward = 0.0
 
-        aging_reward = self.wait_coef * (1.0 - wait_rank_norm) if self.wait_coef != 0.0 else 0.0
+        aging_reward = (self.wait_coef * (1.0 - wait_rank_norm)
+                        if self.wait_coef != 0.0 and job_assigned else 0.0)
 
         reward = (self.alpha * reward_jobs
                   + self.stage_reward * n_stage_completions

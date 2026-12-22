@@ -326,6 +326,35 @@ def test_setup_coef_cross_type_gives_negative_reward(base_config):
     assert any(r < 0 for r in rewards), "Expected at least one negative reward from cross-type setup penalty"
 
 
+def test_aging_reward_only_for_assignments(base_config):
+    """wait_coef pays a reward for assignments only; NOOP earns nothing."""
+    base_config['scheduling_stages'] = [3, 4]
+    base_config['alpha'] = 0.0
+    base_config['shaping_coef'] = 0.0
+    base_config['wait_coef'] = 1.0
+    base_config['arrival_rate'] = 2.0
+    env = TTAEnvironment(base_config, seed=3)
+    obs, info = env.reset(seed=3)
+    noop = env.max_actions
+
+    noop_rewards, assign_rewards = [], []
+    for _ in range(300):
+        mask = info["action_mask"]
+        assign = [a for a in range(noop) if mask[a]]
+        if assign:
+            obs, reward, terminated, truncated, info = env.step(assign[0])
+            assign_rewards.append(reward)
+        else:
+            obs, reward, terminated, truncated, info = env.step(noop)
+            noop_rewards.append(reward)
+        if terminated or truncated:
+            break
+
+    assert noop_rewards and all(r == 0.0 for r in noop_rewards)
+    assert assign_rewards and all(0.0 <= r <= 1.0 for r in assign_rewards)
+    assert any(r > 0.0 for r in assign_rewards)
+
+
 
 
 def test_obs_product_id_is_one_hot(base_config):
