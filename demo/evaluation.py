@@ -222,9 +222,10 @@ def evaluate(
     Parameters
     ----------
     agent_name : str
-        One of 'random', 'fifo', 'spt', 'srpt', 'ppo'.
+        One of ``ALL_AGENTS``: 'random', 'fifo', 'spt', 'srpt', 'srpt_setup',
+        'iterated_greedy', 'ppo'.
     config_name : str
-        One of 'low', 'medium', 'high', 'dynamic_medium'.
+        Name of a scenario in ``configs/``, e.g. 'smartphone_medium_load'.
     n_runs : int
         Number of independent episodes.
     ppo_model_path : str or None

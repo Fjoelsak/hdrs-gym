@@ -31,8 +31,6 @@ Alongside the environment, this repository provides:
 - Two pre-configured case studies (smartphone and automotive remanufacturing)
   at several load and failure conditions
 
-This code accompanies a manuscript currently under review; its data are
-reachable via the tag `paper-v1` (see [below](#results-of-the-accompanying-paper)).
 See [Citation](#citation) below.
 
 ## Installation
@@ -46,8 +44,8 @@ pip install -e ".[dev]"      # environment and non-learned baselines only, no Ra
 
 Install in editable mode from the clone: the scenario files in `configs/` are
 read from the repository root. The pinned
-`requirements.txt` (with Ray/Torch) and `requirements-dev.txt` (without) remain
-available for reproducing the paper environment exactly.
+`requirements.txt` (with Ray/Torch) and `requirements-dev.txt` (without) pin
+exact versions for a reproducible environment.
 
 ## Quickstart
 
@@ -230,18 +228,6 @@ tests against every heuristic. Output goes to `--out-dir` (default
 `demo/analyze_episode_strategy.py` and `demo/analyze_ppo_decisions.py`
 provide deeper, episode- and decision-level comparisons between a trained
 PPO model and SetupAwareSRPT.
-
-## Results of the accompanying paper
-
-The evaluation data, sweep configurations and analysis scripts of the
-accompanying manuscript are kept out of this package. The tag `paper-v1` marks
-the state of this repository that holds them in `results/` (with
-`results/MANIFEST.md` mapping every table and figure to files, configs, seeds
-and commands); check it out to reproduce the paper:
-
-```bash
-git checkout paper-v1
-```
 
 ## Tests
 

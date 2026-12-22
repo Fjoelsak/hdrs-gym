@@ -1,10 +1,10 @@
 {
-  "_description": "High-load configuration. Arrival rate 0.16 jobs/min => ~518 normal arrivals; DA bottleneck caps flow at ~360. ~389 reach S3 (2x S3 capacity). Both bottlenecks severely saturated. No machine failures. Designed as the high-throughput stress test where setup-aware scheduling has maximum impact due to permanent queue saturation.",
-  "_scenario": "Smartphone remanufacturing facility under peak demand. Heavy queue saturation at both S3 and S4 means every scheduling decision has maximum impact; setup-aware batching yields the largest gains over SRPT in this regime.",
+  "_description": "Smartphone plant at high load: 0.22 arrivals/min, 500 jobs, no machine failures, deterministic processing times.",
+  "_scenario": "Same plant as smartphone_medium_load with more arrivals. Reward: sparse completion reward with potential-based shaping and a changeover penalty.",
   "_parameter_notes": {
-    "arrival_rate": "DA bottleneck caps normal flow at ~360. Together with ~29 scrap jobs, ~389 reach S3. S3 severely overloaded (2x cap).",
-    "product_weights": "Asymmetric mix [0.45, 0.35, 0.20] — same as low/medium for cross-config comparability. More Budget (fast S3, slow S4), less Premium.",
-    "failure_prob": "0.0 for primary comparisons to isolate scheduling performance."
+    "alpha": "1.0 -- reward per finished job.",
+    "shaping_coef": "1.0 -- potential-based shaping on top of the completion reward.",
+    "setup_coef": "240.0 -- penalty for the extra setup time of a cross-type changeover, normalised by MAX_TIME."
   },
   "arrival_rate":     0.22,
   "failure_prob":     0.0,

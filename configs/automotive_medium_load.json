@@ -1,14 +1,12 @@
 {
-  "_description": "Automotive starter/alternator remanufacturing, a structurally different second case study. Five stages (S1-S5) with two non-adjacent bottlenecks: S2 (diagnostics/teardown) and S4 (mechanical rebuild), separated by a generic cleaning stage S3 the agent does not control. Four platform categories with a bimodal mix (Compact and Commercial dominate, Mid-size/SUV are niche) rather than the smartphone case study's three categories with a smoothly decreasing mix. Arrival rate 0.13 jobs/min gives S2 ~1.3x and S4 ~1.4x saturation -- moderate overload, deliberately less extreme than the smartphone case study's 1.6x/2.3x.",
-  "_scenario": "Tests whether behaviour observed in the smartphone case's single-bottleneck-pair topology generalises to a structurally different plant -- more product categories with a bimodal mix, non-adjacent bottlenecks separated by an uncontrolled stage, and setup costs that dominate processing time far more heavily than in the smartphone case (S2: cross-setup ~1.3x mean processing time; S4: ~1.5x; vs ~0.6x in the smartphone case).",
+  "_description": "Automotive starter/alternator plant (plant_automotive.json): five stages, four product categories, 0.13 arrivals/min, 600 jobs, no machine failures, 10 % processing-time noise. The agent controls the bottlenecks S2 and S4.",
+  "_scenario": "Differs from the smartphone plant in the number of product categories, a bimodal product mix, bottlenecks that are separated by the uncontrolled cleaning stage S3, and setup times that are large relative to processing times.",
   "_parameter_notes": {
-    "arrival_rate": "0.13 jobs/min. With N=6 components and the bimodal product mix, this gives S2 (2 machines) ~1.3x saturation and S4 (2 machines) ~1.4x saturation -- both bottlenecks genuinely binding, moderate overload rather than the smartphone case's more extreme 1.6x/2.3x.",
-    "product_weights": "Bimodal mix [0.40, 0.10, 0.10, 0.40]: Compact and Commercial dominate (mass-market small cars; commercial fleets under maintenance contracts return cores reliably), Mid-size and SUV/Van are niche. Deliberately not a smoothly decreasing distribution like the smartphone case's [0.45, 0.35, 0.20], to avoid the second use case reading as a relabelled copy of the first.",
-    "failure_prob": "0.0 for the primary comparison, matching the smartphone case study's medium-load configuration.",
-    "scheduling_stages": "[2, 4] -- the agent controls only the two bottleneck stages, which are NOT adjacent (S3 sits between them and is FIFO-dispatched). This is the structural difference from the smartphone case, where the two agent-controlled stages (S3, S4) are adjacent.",
-    "same_type": "Per-job queue feature, same semantics as the smartphone case: 1 if any available machine at that stage already has this job's platform category loaded.",
-    "machines_per_stage": "[3, 2, 3, 2, 3] -- S1 (sort), S3 (cleaning) and S5 (final test) are non-bottleneck with 3 machines each; S2 (diagnostics) and S4 (mechanical rebuild) are the two-machine bottlenecks.",
-    "proc_time_cv": "0.1, matching the smartphone case study's medium-load configuration."
+    "product_weights": "[0.40, 0.10, 0.10, 0.40]: Compact and Commercial dominate, Mid-size and SUV/Van are niche.",
+    "scheduling_stages": "[2, 4] -- the two bottlenecks; S1, S3 and S5 are dispatched FIFO.",
+    "machines_per_stage": "[3, 2, 3, 2, 3] (from the plant file).",
+    "same_type": "Queue feature: 1 if an available machine at the stage is already set up for the job's product type, else 0.",
+    "proc_time_cv": "0.1 -- coefficient of variation of lognormal processing-time noise."
   },
   "arrival_rate":     0.13,
   "failure_prob":     0.0,

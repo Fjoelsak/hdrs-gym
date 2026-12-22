@@ -141,8 +141,7 @@ class IteratedGreedyAgent(BaseAgent):
 
         Setup costs are accumulated against a per-stage model of which product
         type each machine last carried, so an ordering that groups same-type
-        jobs is scored lower than one that alternates -- the effect the paper
-        calls type-batching.
+        jobs is scored lower than one that alternates.
         """
         if not sequence:
             return np.inf

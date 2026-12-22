@@ -1,10 +1,10 @@
 {
-  "_description": "Low-load configuration. Arrival rate 0.10 jobs/min => ~216 arrivals; ~195 reach S3 (just above S3 capacity of 189). Both S3 and S4 build queues gently toward end of episode. No machine failures. Serves as a learnable baseline where SRPT clearly beats SPT due to the inverted S3/S4 time profile.",
-  "_scenario": "Smartphone remanufacturing facility in morning ramp-up. Both S3 and S4 are single-machine bottlenecks with inverted processing time profiles across product types.",
+  "_description": "Smartphone plant at low load: 0.10 arrivals/min, 500 jobs, no machine failures, deterministic processing times.",
+  "_scenario": "Same plant as smartphone_medium_load with fewer arrivals. Reward: sparse completion reward with potential-based shaping and a changeover penalty.",
   "_parameter_notes": {
-    "arrival_rate": "~216 arrivals; ~195 reach S3 (S3 cap=189, S4 cap=159). Both queues non-empty in second half of episode.",
-    "product_weights": "Asymmetric mix [0.45, 0.35, 0.20]: more Budget (fast S3, slow S4), less Premium (slow S3, fast S4). Both bottlenecks saturated; SRPT clearly outperforms SPT.",
-    "failure_prob": "0.0 = no failures."
+    "alpha": "1.0 -- reward per finished job.",
+    "shaping_coef": "1.0 -- potential-based shaping on top of the completion reward.",
+    "setup_coef": "240.0 -- penalty for the extra setup time of a cross-type changeover, normalised by MAX_TIME."
   },
   "arrival_rate":     0.10,
   "failure_prob":     0.0,

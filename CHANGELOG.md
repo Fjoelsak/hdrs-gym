@@ -27,9 +27,6 @@ First public release.
 - `examples/powertools/`: a user-defined plant and scenario with an
   evaluation and Gantt-chart script.
 - `render()` returns a matplotlib Gantt chart of the episode.
-- The data, sweep configurations and analysis scripts of the accompanying
-  manuscript are not part of the release; the tag `paper-v1` marks the
-  repository state that contains them.
 - Packaging via `pyproject.toml` (`src/` layout) with optional extras `rl` and `dev`,
   `CITATION.cff`, test suite and GitHub Actions CI.
 
