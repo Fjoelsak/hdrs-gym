@@ -180,9 +180,8 @@ class TTAEnvironment(gym.Env):
         self.stage_reward_setup_adjusted = config.get('stage_reward_setup_adjusted', False)
         # When > 1 (and setup_adjusted=True): rank candidates by the cost of the
         # greedy H-step continuation starting at that candidate, instead of
-        # by its own single-step effective remaining time -- a sequence-based
-        # rank reward used as an actual training signal rather than a post-hoc
-        # replay score. H=1 (default) reproduces the single-step ranking exactly.
+        # by its own single-step effective remaining time (sequence-based rank
+        # reward). H=1 (default) reproduces the single-step ranking exactly.
         self.stage_reward_sequence_horizon = config.get('stage_reward_sequence_horizon', 1)
         # Immediate aging reward at assignment time: wait_coef * (1 - wait_time_rank_norm),
         # where wait_time_rank_norm=0 for the longest-waiting job (full reward).
