@@ -17,11 +17,11 @@ class Job:
         inspection_start (float or None): Start time of the inspection stage.
         tta (float or None): Total throughput time estimate for the job.
         cfg (dict): Product configuration with keys proc_time_new, proc_time_recycled, setup_time.
-        recycle_prob (np.ndarray or None): Per-component probability of being recycled (prob_Rjm in source paper).
+        recycle_prob (np.ndarray or None): Per-component probability of being recycled.
         recycle_prob_est (np.ndarray or None): Post-inspection estimate of ``recycle_prob``.
             Equals ``recycle_prob`` unless ``inspection_error > 0``; this is what
             schedulers observe, while ``recycle_prob`` drives the realised time.
-        new_part_prob (np.ndarray or None): Per-component probability of needing a new part (prob_cim in source paper).
+        new_part_prob (np.ndarray or None): Per-component probability of needing a new part.
     """
 
     def __init__(self, job_id, product_id, sd, arrival_time, cfg, quality_mu, quality_std):
@@ -34,8 +34,8 @@ class Job:
             sd (float): Sampled quality of the recycled component.
             arrival_time (float): Time the job enters the system.
             cfg (dict): Product-specific configuration (proc_time_new, proc_time_recycled, setup_time).
-            quality_mu (float): Mean quality score used to classify component quality (SD_MU in source paper).
-            quality_std (float): Standard deviation of quality score used in classification (SD_STD in source paper).
+            quality_mu (float): Mean quality score used to classify component quality.
+            quality_std (float): Standard deviation of quality score used in classification.
         """
 
         # Identification
@@ -59,10 +59,10 @@ class Job:
 
         # Process properties for time calculation
         self.cfg = cfg
-        self.recycle_prob = None    # prob_Rjm in source paper (true condition)
+        self.recycle_prob = None    # true condition
         self.recycle_prob_est = None  # inspected condition; what schedulers see
         self.rework_count = 0       # times this job had to repeat a stage
-        self.new_part_prob = None   # prob_cim in source paper
+        self.new_part_prob = None
 
         # Rank-weighted deferred reward: normalised rank at assignment time (0=shortest).
         # Set by the environment when stage_reward_deferred=True; paid at stage completion.

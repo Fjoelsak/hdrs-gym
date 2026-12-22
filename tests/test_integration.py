@@ -9,16 +9,16 @@ from agents.GreedyFIFOAgent import GreedyFIFOAgent
 @pytest.fixture
 def integration_config():
     return {
-        'arrival_rate': 0.5,      # Lambda in source paper
+        'arrival_rate': 0.5,
         'max_jobs': 5,
-        'quality_mu': 0,          # SD_MU in source paper
-        'quality_std': 1,         # SD_STD in source paper
-        'disassembly_mu': 5,      # DT_MU in source paper
-        'disassembly_std': 1,     # DT_STD in source paper
-        'insp_slope': 10,         # a in source paper
-        'insp_inflection': 0.2,   # b in source paper
-        'insp_time_min': 5,       # t_min in source paper
-        'insp_time_max': 20,      # t_max in source paper
+        'quality_mu': 0,
+        'quality_std': 1,
+        'disassembly_mu': 5,
+        'disassembly_std': 1,
+        'insp_slope': 10,
+        'insp_inflection': 0.2,
+        'insp_time_min': 5,
+        'insp_time_max': 20,
         'alpha': 1.0,
         'action_window': 5,
         'failure_prob': 0.0,      # no failures — deterministic episode length

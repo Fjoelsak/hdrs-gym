@@ -10,16 +10,16 @@ from HDRSEnv.machine import Machine
 @pytest.fixture
 def minimal_env(tmp_path):
     config = {
-        'arrival_rate': 0.1,      # Poisson arrival rate (Lambda in source paper)
+        'arrival_rate': 0.1,      # Poisson arrival rate
         'max_jobs': 100,
-        'quality_mu': 0,          # mean quality score (SD_MU in source paper)
-        'quality_std': 1,         # std dev of quality score (SD_STD in source paper)
-        'disassembly_mu': 10,     # mean disassembly time (DT_MU in source paper)
-        'disassembly_std': 5,     # std dev disassembly time (DT_STD in source paper)
-        'insp_slope': 10,         # logistic slope for inspection time (a in source paper)
-        'insp_inflection': 0.2,   # logistic inflection point (b in source paper)
-        'insp_time_min': 10,      # minimum inspection time (t_min in source paper)
-        'insp_time_max': 40,      # maximum inspection time (t_max in source paper)
+        'quality_mu': 0,          # mean quality score
+        'quality_std': 1,         # std dev of quality score
+        'disassembly_mu': 10,     # mean disassembly time
+        'disassembly_std': 5,     # std dev disassembly time
+        'insp_slope': 10,         # logistic slope for inspection time
+        'insp_inflection': 0.2,   # logistic inflection point
+        'insp_time_min': 10,      # minimum inspection time
+        'insp_time_max': 40,      # maximum inspection time
         'alpha': 0.5,
         'action_window': 10,
         'failure_prob': 0.0005,

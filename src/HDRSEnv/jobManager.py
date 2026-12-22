@@ -22,23 +22,23 @@ class JobManager:
         machines_per_stage : list
             Number of machines per production stage.
         arrival_rate : float
-            Job arrival rate (Poisson process). Called Lambda or LAMBDA in the source paper.
+            Job arrival rate (Poisson process).
         quality_mu : float
-            Mean of the product quality parameter. Called SD_MU in the source paper.
+            Mean of the normally distributed quality score of arriving products.
         quality_std : float
-            Standard deviation of the product quality parameter. Called SD_STD in the source paper.
+            Standard deviation of the quality score of arriving products.
         disassembly_mu : float
-            Mean disassembly time. Called DT_MU in the source paper.
+            Mean disassembly time.
         disassembly_std : float
-            Standard deviation of disassembly time. Called DT_STD in the source paper.
+            Standard deviation of disassembly time.
         insp_slope : float
-            Slope parameter for the logistic inspection time function. Called 'a' in the source paper.
+            Slope parameter for the logistic inspection time function.
         insp_inflection : float
-            Inflection point of the logistic inspection time function. Called 'b' in the source paper.
+            Inflection point of the logistic inspection time function.
         insp_time_min : float
-            Minimum inspection time. Called t_min in the source paper.
+            Minimum inspection time.
         insp_time_max : float
-            Maximum inspection time. Called t_max in the source paper.
+            Maximum inspection time.
     """
     def __init__(self, plant_data, config, seed=None):
         """
@@ -94,16 +94,16 @@ class JobManager:
             np.exp(-1 / self.Q + np.exp(-j * k)) for k in range(self.Q)
         ], axis=1)  # shape (N, Q)
 
-        self.arrival_rate   = config['arrival_rate']    # Lambda in source paper
+        self.arrival_rate   = config['arrival_rate']
         self.max_jobs       = config['max_jobs']
-        self.quality_mu     = config['quality_mu']      # SD_MU in source paper
-        self.quality_std    = config['quality_std']     # SD_STD in source paper
-        self.disassembly_mu = config['disassembly_mu']  # DT_MU in source paper
-        self.disassembly_std = config['disassembly_std'] # DT_STD in source paper
-        self.insp_slope      = config['insp_slope']     # a in source paper
-        self.insp_inflection = config['insp_inflection'] # b in source paper
-        self.insp_time_min   = config['insp_time_min']  # t_min in source paper
-        self.insp_time_max   = config['insp_time_max']  # t_max in source paper
+        self.quality_mu     = config['quality_mu']
+        self.quality_std    = config['quality_std']
+        self.disassembly_mu = config['disassembly_mu']
+        self.disassembly_std = config['disassembly_std']
+        self.insp_slope      = config['insp_slope']
+        self.insp_inflection = config['insp_inflection']
+        self.insp_time_min   = config['insp_time_min']
+        self.insp_time_max   = config['insp_time_max']
 
         # Stochastic processing times: coefficient of variation (CV = σ/μ).
         # When > 0, actual processing times are sampled from a lognormal distribution
@@ -269,8 +269,8 @@ class JobManager:
         setup : float
             Sequence-dependent setup time.
         """
-        proc_time_new      = job.cfg["proc_time_new"]       # wik in source paper
-        proc_time_recycled = job.cfg["proc_time_recycled"]  # wjk in source paper
+        proc_time_new      = job.cfg["proc_time_new"]
+        proc_time_recycled = job.cfg["proc_time_recycled"]
         stage_recov_prob   = np.array(self._stage_recovery_prob(np.arange(1, self.N + 1), k))
 
         from_p = last_product_type if last_product_type is not None else job.product_id
