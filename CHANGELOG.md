@@ -26,6 +26,8 @@ First public release.
   of a user-defined scenario file.
 - `examples/powertools/`: a user-defined plant and scenario with an
   evaluation and Gantt-chart script.
+- `docs/environment.md`: formal specification of observation, actions,
+  reward and termination.
 - `render()` returns a matplotlib Gantt chart of the episode.
 - Packaging via `pyproject.toml` (`src/` layout) with optional extras `rl` and `dev`,
   `CITATION.cff`, test suite and GitHub Actions CI.

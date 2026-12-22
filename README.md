@@ -96,11 +96,17 @@ available machine at that stage minimises setup-adjusted remaining time. The
 final action is always NOOP. Hard action masking is supported via
 `get_action_mask()`.
 
-**Observation space**: a `Dict` with per-job queue features (product type,
-recycled-component fraction, wait time, processing-time and remaining-time
-ranks, a same-type/changeover indicator), per-machine state (remaining time,
-last product type, failure/age), and global features (elapsed time, jobs in
-system). See `src/HDRSEnv/manufactoring_env.py` for the full feature list.
+**Observation space**: a `Dict` with the action mask, per-job queue features
+(product type, recycled-component fraction, wait time, processing time and
+remaining time through the plant, the rank of this remaining time within the
+window, a same-type indicator), per-machine state (remaining time, last
+product type, failure state, age), and global features (elapsed time, jobs in
+system, finished jobs, failed machines). The rank feature ignores setups.
+
+The full specification (decision epochs, all features with formulas, action
+masking and machine choice, every reward term, termination, and how
+`PPOAgent` consumes the observation) is in
+[docs/environment.md](docs/environment.md).
 
 **Reward**: a weighted sum of terms, each switched on by a non-zero weight in
 the scenario file; see [Reward configuration](#reward-configuration). Most
