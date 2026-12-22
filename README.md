@@ -105,16 +105,45 @@ last product type, failure/age), and global features (elapsed time, jobs in
 system). See `src/HDRSEnv/manufactoring_env.py` for the full feature list.
 
 **Reward**: a weighted sum of terms, each switched on by a non-zero weight in
-the scenario file. Most scenarios use a rank-based dense reward: each
-assignment earns `stage_reward * (1 - rank)`, where `rank` in [0, 1] is the
-normalised rank of the chosen job among the feasible alternatives by effective
-remaining time (setup time on the best available machine plus remaining
-processing time through the plant). `stage_reward_sequence_horizon > 1` ranks
-candidates by a greedy multi-step lookahead instead. Potential-based shaping (`shaping_coef`, off by default) can be added on top
-of the sparse job-completion reward (`alpha`), as in `smartphone_low_load` and
-`smartphone_high_load`; on its own it defines no objective.
+the scenario file; see [Reward configuration](#reward-configuration). Most
+scenarios use a dense, rank-based reward paid at each assignment.
 
 **Episode termination**: `time >= MAX_TIME` or `finished_jobs == max_jobs`.
+
+## Reward configuration
+
+The reward of a step is the sum of the terms below. A term is off when its
+weight is 0, so reward designs are compared by editing the scenario file only.
+
+```
+r =  alpha        * (jobs finished in this step)
+   + stage_reward * (1 - rank)                  # rank reward, or a flat stage reward
+   + wait_coef    * (1 - wait_rank)             # aging reward
+   + shaping_coef * (gamma_pbrs * Phi(s') - Phi(s))
+   - setup_coef   * (setup - same_type_setup) / MAX_TIME
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `alpha` | required | Reward per finished job (sparse). |
+| `stage_reward` | `0.0` | Weight of the stage reward at agent-controlled stages. |
+| `stage_reward_rank_weighted` | `false` | `false`: flat `stage_reward` per completed stage. `true`: rank reward `stage_reward * (1 - rank)`, where `rank` in [0, 1] is the normalised rank of the chosen job among the jobs in the action window of its stage (0 = highest priority). |
+| `stage_reward_setup_adjusted` | `false` | Ranking criterion of the rank reward. `false`: estimated remaining processing time from the current stage to the end of the plant. `true`: effective remaining time, i.e. setup time on the best available machine + processing time at this stage + remaining processing time downstream. |
+| `stage_reward_sequence_horizon` | `1` | With setup adjustment only: for `H > 1`, a candidate is ranked by the summed effective remaining time of a greedy `H`-step continuation that starts with it. `1` gives the single-step rank. |
+| `stage_reward_deferred` | `false` | Rank reward only: `false` pays it at assignment, `true` when the job completes the stage. |
+| `wait_coef` | `0.0` | Aging reward `wait_coef * (1 - wait_rank)`; the longest-waiting job in the window has `wait_rank = 0`. |
+| `setup_coef` | `0.0` | Penalty for the extra setup time of a cross-type changeover, normalised by `MAX_TIME`. |
+| `shaping_coef` | `0.0` | Potential-based shaping (Ng et al., 1999) with `Phi(s) = -(remaining work of the jobs on stage machines) / MAX_TIME`. Meant as an add-on to `alpha`: it does not change the optimal policy and defines no objective of its own. |
+| `gamma_pbrs` | `0.999` | Discount of the shaping term; must equal the agent's discount factor (`0.99` in `demo/train_ppo.py`). |
+
+Examples from `configs/`:
+
+- `smartphone_medium_load`: dense rank reward at assignment
+  (`stage_reward = 5`, rank-weighted, setup-adjusted), all other terms off.
+- `smartphone_seqreward`: as above with `stage_reward_sequence_horizon = 3`.
+- `smartphone_low_load`, `smartphone_high_load`: sparse completion reward
+  (`alpha = 1`) with shaping (`shaping_coef = 1`) and a changeover penalty
+  (`setup_coef = 240`).
 
 ## Agents
 

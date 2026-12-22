@@ -74,39 +74,37 @@ class TTAEnvironment(gym.Env):
 
     Reward
     ------
-    alpha * newly_finished_jobs
-    + stage_reward * stage_completions_at_agent_stages   (flat mode)
-    OR
-    + stage_reward * (1 - rank_norm)                     (rank-weighted mode)
-    + wait_coef   * (1 - wait_time_rank_norm)            (aging: longest-waiting job = full reward)
-    + shaping_coef * (gamma_pbrs * Phi(s') - Phi(s))
-    - setup_coef * changeover_delta / MAX_TIME
+    The per-step reward is the sum of the following terms; each is off when its
+    weight is 0. See the "Reward configuration" section of the README for a
+    table of all keys.
 
-    where Phi(s) = -remaining_machine_processing_time / MAX_TIME.
+    alpha        * newly_finished_jobs
+    + stage_reward * stage_completions_at_agent_stages   (flat stage reward)
+      OR
+    + stage_reward * (1 - rank_norm)                     (rank reward)
+    + wait_coef    * (1 - wait_rank_norm)                (aging reward)
+    + shaping_coef * (gamma_pbrs * Phi(s') - Phi(s))     (PBRS)
+    - setup_coef   * (setup - same_type_setup) / MAX_TIME (changeover penalty)
 
-    Flat mode (stage_reward_rank_weighted=False, default):
-      stage_reward is given each time a job completes an agent-controlled stage,
-      bridging the credit-assignment gap to the final job-completion reward.
+    Flat stage reward (stage_reward_rank_weighted=False, default):
+      stage_reward each time a job completes an agent-controlled stage.
 
-    Rank-weighted immediate mode (stage_reward_rank_weighted=True, stage_reward_deferred=False):
-      stage_reward * (1 - rank_norm) is given immediately at assignment time.
-      rank_norm=0 for the highest-priority job (full reward), rank_norm=1 for the lowest.
-
-      When stage_reward_setup_adjusted=False (default, SRPT-style):
-        Rank by remaining pipeline time (current + all downstream stages). Creates a
-        direct zero-step gradient for SRPT-like ordering across bottlenecks.
-
-      When stage_reward_setup_adjusted=True (SetupAwareSRPT-style):
-        Rank by effective remaining time = setup_cost(best_machine, job) + base_proc
-        + remaining_pipeline. The best available machine (min setup cost) is used so
-        cross-type changeovers inflate the effective time and push those jobs to lower
-        priority. Aligns the rank signal with SetupAwareSRPT, enabling PPO to learn
-        setup-aware batching from scratch via immediate reward.
-
-    Rank-weighted deferred mode (stage_reward_rank_weighted=True, stage_reward_deferred=True):
-      rank_norm is recorded at assignment time (based on remaining pipeline time) and
-      stage_reward * (1 - rank_norm) is paid when the job completes its stage
-      (~5-42 step delay). Shorter remaining pipeline → reward arrives sooner.
+    Rank reward (stage_reward_rank_weighted=True):
+      rank_norm in [0, 1] is the normalised rank of the chosen job among the
+      jobs in the action window of its stage (0 = highest priority, full
+      reward; 1 = lowest, no reward; 0 if the window holds a single job).
+      Ranking criterion:
+        - stage_reward_setup_adjusted=False (default): estimated remaining
+          processing time from the current stage to the end of the plant.
+        - stage_reward_setup_adjusted=True: effective remaining time = setup
+          time on the best available machine + processing time at this stage
+          + remaining processing time downstream.
+        - stage_reward_sequence_horizon=H>1 (only with setup adjustment):
+          summed effective remaining time of a greedy H-step continuation
+          that starts with the candidate.
+      stage_reward_deferred=False (default) pays the rank reward at
+      assignment; True stores rank_norm and pays it when the job completes the
+      stage.
 
     The PBRS shaping term (Ng et al. 1999) is an optional add-on to a base
     reward such as the job-completion reward ``alpha``; it is off by default
@@ -163,14 +161,13 @@ class TTAEnvironment(gym.Env):
         # gap between assignment actions and the sparse final job-completion
         # reward (alpha). Set to 0 to disable (pure alpha + shaping + setup).
         self.stage_reward = config.get('stage_reward', 0.0)
-        # When True: give stage_reward * (1 - proc_time_rank_norm) at assignment
-        # time instead of a flat reward at stage completion. rank_norm=0 means
-        # shortest job (full reward), rank_norm=1 means longest (zero reward).
-        # Creates a direct zero-step gradient for SPT-like job ordering.
+        # When True: give stage_reward * (1 - rank_norm) instead of a flat reward
+        # at stage completion. rank_norm=0 is the job with the shortest remaining
+        # time in the window (full reward), rank_norm=1 the longest (zero reward).
         self.stage_reward_rank_weighted = config.get('stage_reward_rank_weighted', False)
         # When True (and rank_weighted=True): store rank_norm at assignment and pay
-        # stage_reward*(1-rank_norm) at stage completion (~17-60 step delay).
-        # Adds throughput incentive: shorter jobs complete sooner → reward arrives sooner.
+        # stage_reward*(1-rank_norm) when the job completes the stage, so shorter
+        # jobs are rewarded sooner.
         self.stage_reward_deferred = config.get('stage_reward_deferred', False)
         # When True (and rank_weighted=True): rank jobs by effective remaining time
         # including sequence-dependent setup cost at the current stage, mirroring the
