@@ -104,10 +104,13 @@ ranks, a same-type/changeover indicator), per-machine state (remaining time,
 last product type, failure/age), and global features (elapsed time, jobs in
 system). See `src/HDRSEnv/manufactoring_env.py` for the full feature list.
 
-**Reward**: a rank-based dense reward by default — each assignment is scored
-by its rank among the currently available alternatives under a setup-aware
-cost function. This reward is maximised by the greedy SetupAwareSRPT rule;
-see the accompanying paper for the derivation and its consequences. Potential-based shaping (`shaping_coef`, off by default) can be added on top
+**Reward**: a weighted sum of terms, each switched on by a non-zero weight in
+the scenario file. Most scenarios use a rank-based dense reward: each
+assignment earns `stage_reward * (1 - rank)`, where `rank` in [0, 1] is the
+normalised rank of the chosen job among the feasible alternatives by effective
+remaining time (setup time on the best available machine plus remaining
+processing time through the plant). `stage_reward_sequence_horizon > 1` ranks
+candidates by a greedy multi-step lookahead instead. Potential-based shaping (`shaping_coef`, off by default) can be added on top
 of the sparse job-completion reward (`alpha`), as in `smartphone_low_load` and
 `smartphone_high_load`; on its own it defines no objective.
 
