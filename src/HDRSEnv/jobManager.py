@@ -588,25 +588,25 @@ class JobManager:
 
     def calc_avg_lead_time(self):
         """
-        Calculate the average lead time across all finished jobs in the process log.
+        Calculate the average lead time of the processed jobs in the process log.
 
         Lead time is defined as the time from job arrival to the end of the last
-        recorded stage. High-quality jobs with no stages are counted as lead time 0.
+        recorded stage. High-quality jobs leave the plant without processing; they
+        have no stages and are excluded, since no scheduling decision affects them.
+        Jobs still in the plant are not in the log and hence not included.
 
         Returns
         -------
         float
-            Average lead time, or 0.0 if no jobs have been logged.
+            Average lead time, or 0.0 if no processed job has been logged.
         """
         lead_times = []
         for (job_id, arrival_time, product_id, recycle_prob, stages) in self.get_process_log():
             if not stages:
-                lead_time = 0
-            else:
-                last_stage = stages[-1]
-                finish_time = last_stage[1] + last_stage[2]  # start_time + duration
-                lead_time = finish_time - arrival_time
-            lead_times.append(lead_time)
+                continue
+            last_stage = stages[-1]
+            finish_time = last_stage[1] + last_stage[2]  # start_time + duration
+            lead_times.append(finish_time - arrival_time)
 
         if not lead_times:
             return 0.0
