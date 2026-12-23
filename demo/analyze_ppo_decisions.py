@@ -27,7 +27,7 @@ Usage
 -----
 python demo/analyze_ppo_decisions.py \\
     --config smartphone_failures_weibull_severe \\
-    --ppo-model demo/logs/smartphone_failures_weibull_severe_seed0/best \\
+    --ppo-model demo/logs/smartphone_failures_weibull_severe_lstm_full_sAll_seed0/final \\
     --episodes 10 \\
     --out-dir demo/results/decision_analysis/seed0
 """
@@ -45,7 +45,7 @@ sys.path.insert(0, str(_REPO_ROOT / "src"))
 
 from HDRSEnv.manufactoring_env import TTAEnvironment
 from HDRSEnv.config import load_config
-from agents.PPOAgent import PPOAgent
+from HDRSEnv.agents.PPOAgent import PPOAgent
 
 
 # ---------------------------------------------------------------------------

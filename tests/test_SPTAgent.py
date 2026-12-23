@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import MagicMock
-from agents.SPTAgent import SPTAgent
+from HDRSEnv.agents.SPTAgent import SPTAgent
 
 
 def _make_job(proc_time):

@@ -1,6 +1,6 @@
 import numpy as np
 
-from agents.base_agent import BaseAgent
+from HDRSEnv.agents.base_agent import BaseAgent
 
 
 class SRPTAgent(BaseAgent):

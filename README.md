@@ -1,7 +1,7 @@
 <h1 align="center">HDRS-Gym</h1>
 
 <p align="center">
-  A Gymnasium-compatible reinforcement learning benchmark for scheduling in
+  A Gymnasium-compatible reinforcement learning environment for scheduling in
   circular remanufacturing flow shops.
 </p>
 
@@ -18,7 +18,7 @@ products are disassembled, their components assessed for reuse, and routed
 through a sequence of processing stages with sequence-dependent setup times
 before final inspection. Stochastic arrivals, uncertain component condition,
 machine failures (including Weibull wear-out), rework, and quality-dependent
-inspection can all be enabled or disabled independently, so the benchmark
+inspection can all be enabled or disabled independently, so the environment
 covers a range of disturbance regimes rather than a single fixed scenario.
 
 Alongside the environment, this repository provides:
@@ -52,7 +52,7 @@ exact versions for a reproducible environment.
 ```python
 from HDRSEnv.config import load_config
 from HDRSEnv.manufactoring_env import TTAEnvironment
-from agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
+from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
 
 config = load_config("smartphone_medium_load")
 env = TTAEnvironment(config)
@@ -153,13 +153,13 @@ Examples from `configs/`:
 
 | Agent | File | Description |
 |---|---|---|
-| `RandomAgent` | `src/agents/RandomAgent.py` | Uniformly random valid action |
-| `GreedyFIFOAgent` | `src/agents/GreedyFIFOAgent.py` | Oldest job first |
-| `SPTAgent` | `src/agents/SPTAgent.py` | Shortest processing time at the current stage |
-| `SRPTAgent` | `src/agents/SRPTAgent.py` | Shortest total remaining processing time |
-| `SetupAwareSRPTAgent` | `src/agents/SetupAwareSRPTAgent.py` | SRPT plus setup cost, the strongest dispatching rule |
-| `IteratedGreedyAgent` | `src/agents/IteratedGreedyAgent.py` | Rolling-horizon iterated greedy; reduces to SetupAwareSRPT at horizon 1 |
-| `PPOAgent` | `src/agents/PPOAgent.py` | Maskable recurrent PPO via RLlib |
+| `RandomAgent` | `src/HDRSEnv/agents/RandomAgent.py` | Uniformly random valid action |
+| `GreedyFIFOAgent` | `src/HDRSEnv/agents/GreedyFIFOAgent.py` | Oldest job first |
+| `SPTAgent` | `src/HDRSEnv/agents/SPTAgent.py` | Shortest processing time at the current stage |
+| `SRPTAgent` | `src/HDRSEnv/agents/SRPTAgent.py` | Shortest total remaining processing time |
+| `SetupAwareSRPTAgent` | `src/HDRSEnv/agents/SetupAwareSRPTAgent.py` | SRPT plus setup cost, the strongest dispatching rule |
+| `IteratedGreedyAgent` | `src/HDRSEnv/agents/IteratedGreedyAgent.py` | Rolling-horizon iterated greedy; reduces to SetupAwareSRPT at horizon 1 |
+| `PPOAgent` | `src/HDRSEnv/agents/PPOAgent.py` | Maskable recurrent PPO via RLlib |
 
 ## Configurations
 
@@ -223,7 +223,7 @@ python demo/evaluation.py --agents random fifo spt srpt srpt_setup iterated_gree
 
 # Include a trained PPO model
 python demo/evaluation.py --agents ppo --configs smartphone_medium_load --runs 30 \
-    --ppo-models smartphone_medium_load:demo/logs/smartphone_medium_load_seed0/best
+    --ppo-models smartphone_medium_load:demo/logs/smartphone_medium_load_lstm_full_sAll_seed0/final
 ```
 
 Writes per-episode CSVs, a `summary.csv` (mean ± std per agent), and, when a
@@ -248,13 +248,13 @@ it reduces to SetupAwareSRPT at horizon 1.
 
 ## Citation
 
-If you use this benchmark, please cite the software (metadata in
+If you use this environment, please cite the software (metadata in
 [`CITATION.cff`](CITATION.cff); GitHub's "Cite this repository" button
 exports it):
 
 ```bibtex
 @software{stein2026hdrsgym,
-  title   = {{HDRS-Gym}: a Gymnasium benchmark for scheduling in
+  title   = {{HDRS-Gym}: a Gymnasium environment for scheduling in
              circular remanufacturing flow shops},
   author  = {Stein, Nicolas and Mishra, Ashutosh and Kittel, Fabian},
   version = {1.0.0},

@@ -251,7 +251,7 @@ finished. `truncated` is always `False`.
 
 ## How PPOAgent uses this interface
 
-`PPOAgent` (`src/agents/PPOAgent.py`) trains RLlib PPO with the custom model
+`PPOAgent` (`src/HDRSEnv/agents/PPOAgent.py`) trains RLlib PPO with the custom model
 `ActionMaskLSTMModel`. All observation arrays except `action_mask` are
 flattened and concatenated in alphabetical key order, passed through a fully
 connected trunk (default two layers of 256 units) and an LSTM (256 units,

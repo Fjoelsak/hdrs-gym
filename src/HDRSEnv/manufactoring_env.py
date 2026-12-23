@@ -751,7 +751,7 @@ class TTAEnvironment(gym.Env):
         remaining window candidate has the lowest effective remaining time
         against the simulated machine state, mirroring how the environment
         auto-assigns machines and how IteratedGreedyAgent scores an ordering
-        (agents/IteratedGreedyAgent.py:_sequence_cost). This is a single greedy
+        (HDRSEnv/agents/IteratedGreedyAgent.py:_sequence_cost). This is a single greedy
         pass, not IG's destruction/reconstruction search, since it has to run
         once per window candidate per decision step to stay trainable.
 

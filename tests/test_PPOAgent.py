@@ -67,7 +67,7 @@ sys.modules["ray.rllib.utils.framework"].try_import_torch = lambda: (
 )
 sys.modules["ray.tune.registry"].register_env = MagicMock()
 
-from agents.PPOAgent import PPOAgent  # noqa: E402
+from HDRSEnv.agents.PPOAgent import PPOAgent  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -76,9 +76,9 @@ from agents.PPOAgent import PPOAgent  # noqa: E402
 
 def _make_agent(model_path=None, **kwargs):
     """Build a PPOAgent with all external calls mocked out."""
-    with patch("agents.PPOAgent.PPOConfig") as MockConfig, \
-         patch("agents.PPOAgent.register_env"), \
-         patch("agents.PPOAgent.ModelCatalog"):
+    with patch("HDRSEnv.agents.PPOAgent.PPOConfig") as MockConfig, \
+         patch("HDRSEnv.agents.PPOAgent.register_env"), \
+         patch("HDRSEnv.agents.PPOAgent.ModelCatalog"):
         mock_algo = MagicMock()
         mock_algo.get_policy.return_value.get_initial_state.return_value = [
             np.zeros(256), np.zeros(256)
@@ -108,10 +108,10 @@ def test_init_lstm_state_is_none():
 
 
 def test_init_with_model_path_calls_from_checkpoint():
-    with patch("agents.PPOAgent.PPOConfig"), \
-         patch("agents.PPOAgent.register_env"), \
-         patch("agents.PPOAgent.ModelCatalog"), \
-         patch("agents.PPOAgent.PPOAgent.load") as mock_load:
+    with patch("HDRSEnv.agents.PPOAgent.PPOConfig"), \
+         patch("HDRSEnv.agents.PPOAgent.register_env"), \
+         patch("HDRSEnv.agents.PPOAgent.ModelCatalog"), \
+         patch("HDRSEnv.agents.PPOAgent.PPOAgent.load") as mock_load:
         agent = PPOAgent.__new__(PPOAgent)
         agent.env_config = {}
         agent._lstm_state = None
@@ -183,7 +183,7 @@ def test_save_calls_algo_save():
 def test_load_replaces_algo():
     import os
     agent = _make_agent()
-    with patch("agents.PPOAgent.PPO") as MockPPO:
+    with patch("HDRSEnv.agents.PPOAgent.PPO") as MockPPO:
         MockPPO.from_checkpoint.return_value = MagicMock()
         agent.load("/tmp/ckpt")
         MockPPO.from_checkpoint.assert_called_once_with(os.path.abspath("/tmp/ckpt"))

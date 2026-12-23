@@ -54,7 +54,7 @@ _REPO_ROOT = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(_REPO_ROOT, "src"))
 
 from HDRSEnv.config import load_config
-from agents.PPOAgent import PPOAgent
+from HDRSEnv.agents.PPOAgent import PPOAgent
 
 
 _CONFIG_NAMES = (

@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from HDRSEnv.config import load_config  # noqa: E402
 from HDRSEnv.manufactoring_env import TTAEnvironment  # noqa: E402
-from agents.GreedyFIFOAgent import GreedyFIFOAgent  # noqa: E402
+from HDRSEnv.agents.GreedyFIFOAgent import GreedyFIFOAgent  # noqa: E402
 
 SCENARIO = Path(__file__).resolve().parent.parent / "examples" / "powertools" / "scenario_powertools.json"
 
@@ -25,7 +25,7 @@ def test_load_config_by_name_still_works():
 
 
 def test_random_agent_is_reproducible_with_seed():
-    from agents.RandomAgent import RandomAgent
+    from HDRSEnv.agents.RandomAgent import RandomAgent
 
     def run(seed):
         cfg = load_config(SCENARIO)

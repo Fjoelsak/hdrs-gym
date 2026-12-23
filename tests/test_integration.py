@@ -2,8 +2,8 @@ import pytest
 import numpy as np
 
 from HDRSEnv.manufactoring_env import TTAEnvironment
-from agents.RandomAgent import RandomAgent
-from agents.GreedyFIFOAgent import GreedyFIFOAgent
+from HDRSEnv.agents.RandomAgent import RandomAgent
+from HDRSEnv.agents.GreedyFIFOAgent import GreedyFIFOAgent
 
 
 @pytest.fixture

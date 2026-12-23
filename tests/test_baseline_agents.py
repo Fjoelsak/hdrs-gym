@@ -8,9 +8,9 @@ import pytest
 import HDRSEnv  # noqa: F401  (registers HDRS-v0)
 from HDRSEnv.config import load_config
 from HDRSEnv.manufactoring_env import TTAEnvironment
-from agents.IteratedGreedyAgent import IteratedGreedyAgent
-from agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
-from agents.SRPTAgent import SRPTAgent
+from HDRSEnv.agents.IteratedGreedyAgent import IteratedGreedyAgent
+from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
+from HDRSEnv.agents.SRPTAgent import SRPTAgent
 
 
 @pytest.fixture

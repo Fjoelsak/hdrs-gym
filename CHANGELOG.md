@@ -17,8 +17,8 @@ First public release.
 - Rank-based dense reward (default), sequence-rank variant, sparse
   job-completion reward and optional potential-based shaping on top of it
   (off by default), selectable per configuration.
-- Baseline agents: Random (seedable), Greedy FIFO, SPT, SRPT, SetupAwareSRPT
-  and a rolling-horizon Iterated Greedy metaheuristic.
+- Baseline agents in `HDRSEnv.agents`: Random (seedable), Greedy FIFO, SPT,
+  SRPT, SetupAwareSRPT and a rolling-horizon Iterated Greedy metaheuristic.
 - Recurrent (LSTM) PPO agent with action masking on RLlib, plus training,
   evaluation and decision-analysis scripts in `demo/`.
 - Smartphone and automotive plant configurations with load, failure

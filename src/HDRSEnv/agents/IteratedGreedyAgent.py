@@ -29,17 +29,19 @@ the bottleneck machines, plus the effective remaining time of the jobs it
 schedules -- the same quantity SetupAwareSRPT minimises greedily, but summed
 over a sequence rather than a single assignment. Lower is better.
 
-The search therefore has access to exactly the same information as
-SetupAwareSRPT and the learned policy: current queues, machine types, and
-deterministic processing-time estimates. It differs only in being able to look
-ahead over an ordering instead of committing per step -- the lookahead a
-learned policy would otherwise need many more parameters or a world model to
-approximate.
+Like SetupAwareSRPT, the search plans with a deterministic model of the plant:
+current queues, the last product type of each machine, the setup-time matrix of
+the plant file, and expected processing times based on the inspected component
+condition. It never reads sampled processing times, future arrivals or failure
+times. The learned policy observes queue and machine features but not the
+setup-time matrix, so it has to learn the effect of setups from experience. IG
+differs from SetupAwareSRPT only in looking ahead over an ordering instead of
+committing per step.
 """
 
 import numpy as np
 
-from agents.base_agent import BaseAgent
+from HDRSEnv.agents.base_agent import BaseAgent
 
 
 class IteratedGreedyAgent(BaseAgent):

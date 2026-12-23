@@ -1,5 +1,5 @@
 import pytest
-from agents.GreedyFIFOAgent import GreedyFIFOAgent
+from HDRSEnv.agents.GreedyFIFOAgent import GreedyFIFOAgent
 
 
 class MockEnv:

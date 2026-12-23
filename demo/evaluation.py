@@ -15,14 +15,14 @@ python demo/evaluation.py --agents random fifo spt srpt srpt_setup \\
 
 # Evaluate a trained PPO model on the medium-load config:
 python demo/evaluation.py --agents ppo --configs smartphone_medium_load --runs 30 \\
-    --ppo-models smartphone_medium_load:demo/logs/smartphone_medium_load_seed0/best
+    --ppo-models smartphone_medium_load:demo/logs/smartphone_medium_load_lstm_full_sAll_seed0/final
 
 # Evaluate PPO alongside every heuristic on multiple configs, one model per config:
 python demo/evaluation.py --agents random fifo spt ppo \\
     --configs smartphone_low_load smartphone_medium_load smartphone_high_load --runs 30 \\
-    --ppo-models smartphone_low_load:demo/logs/smartphone_low_load_seed0/best \\
-                 smartphone_medium_load:demo/logs/smartphone_medium_load_seed0/best \\
-                 smartphone_high_load:demo/logs/smartphone_high_load_seed0/best
+    --ppo-models smartphone_low_load:demo/logs/smartphone_low_load_lstm_full_sAll_seed0/final \\
+                 smartphone_medium_load:demo/logs/smartphone_medium_load_lstm_full_sAll_seed0/final \\
+                 smartphone_high_load:demo/logs/smartphone_high_load_lstm_full_sAll_seed0/final
 
 Output
 ------
@@ -46,12 +46,12 @@ sys.path.insert(0, str(_REPO_ROOT / "src"))
 
 from HDRSEnv.manufactoring_env import TTAEnvironment
 from HDRSEnv.config import load_config
-from agents.RandomAgent import RandomAgent
-from agents.GreedyFIFOAgent import GreedyFIFOAgent
-from agents.SPTAgent import SPTAgent
-from agents.SRPTAgent import SRPTAgent
-from agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
-from agents.IteratedGreedyAgent import IteratedGreedyAgent
+from HDRSEnv.agents.RandomAgent import RandomAgent
+from HDRSEnv.agents.GreedyFIFOAgent import GreedyFIFOAgent
+from HDRSEnv.agents.SPTAgent import SPTAgent
+from HDRSEnv.agents.SRPTAgent import SRPTAgent
+from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
+from HDRSEnv.agents.IteratedGreedyAgent import IteratedGreedyAgent
 # PPOAgent is imported lazily (see _build_agent below): it pulls in ray/torch,
 # which requirements-dev.txt deliberately omits so the heuristics and tests
 # can run without a full RLlib install.
@@ -185,7 +185,7 @@ def _build_agent(agent_name: str, env: TTAEnvironment, ppo_model_path: str | Non
                 "--ppo-models must include an entry for every config that PPO is evaluated on "
                 "(e.g. --ppo-models medium:path/to/checkpoint/dir)"
             )
-        from agents.PPOAgent import PPOAgent
+        from HDRSEnv.agents.PPOAgent import PPOAgent
         # RLlib PPOAgent is constructed from env_config + checkpoint path,
         # not from a live env instance. The env_config is read back from the env.
         # for_inference=True stops the restored checkpoint's remote rollout
@@ -368,7 +368,7 @@ def _parse_args() -> argparse.Namespace:
         "--ppo-models", nargs="+", default=[], metavar="CONFIG:PATH",
         help=(
             "Config-specific PPO model paths, one per config, as CONFIG:PATH pairs "
-            "(e.g. smartphone_low_load:demo/logs/smartphone_low_load_seed0/best). "
+            "(e.g. smartphone_low_load:demo/logs/smartphone_low_load_lstm_full_sAll_seed0/final). "
             "Required for every config when ppo is in --agents."
         ),
     )

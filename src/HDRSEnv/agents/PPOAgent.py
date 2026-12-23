@@ -16,7 +16,7 @@ from ray.rllib.algorithms.ppo import PPO, PPOConfig
 from ray.rllib.models import ModelCatalog
 from ray.tune.registry import register_env
 
-from agents.ActionMaskLSTMModel import ActionMaskLSTMModel
+from HDRSEnv.agents.ActionMaskLSTMModel import ActionMaskLSTMModel
 
 # Register the custom model so RLlib can look it up by name.
 ModelCatalog.register_custom_model("action_mask_lstm", ActionMaskLSTMModel)

@@ -1,6 +1,6 @@
 import random
 
-from agents.base_agent import BaseAgent
+from HDRSEnv.agents.base_agent import BaseAgent
 
 
 class RandomAgent(BaseAgent):
