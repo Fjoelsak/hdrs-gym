@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,13 +7,15 @@ name = "hdrs-gym"
 version = "1.0.0"
 description = "Gymnasium environment for scheduling in circular remanufacturing flow shops, with dispatching-rule, iterated greedy and PPO baselines"
 readme = "README.md"
-license = { file = "LICENSE.txt" }
+license = "MIT"
+license-files = ["LICENSE.txt"]
 authors = [
     { name = "Nicolas Stein" },
     { name = "Ashutosh Mishra" },
     { name = "Fabian Kittel" },
 ]
-requires-python = ">=3.10"
+# numpy 1.26 and ray 2.40 provide no packages for Python 3.13 or newer.
+requires-python = ">=3.10,<3.13"
 dependencies = [
     "gymnasium>=1.0",
     "numpy~=1.26.4",
@@ -22,7 +24,6 @@ dependencies = [
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
@@ -46,10 +47,10 @@ Repository = "https://github.com/Fjoelsak/hdrs-gym"
 # installed in editable mode from a clone (pip install -e .).
 [tool.setuptools]
 package-dir = { "" = "src" }
-packages = ["HDRSEnv", "HDRSEnv.agents"]
+packages = ["HDRSEnv", "HDRSEnv.agents", "HDRSEnv.data"]
 
 [tool.setuptools.package-data]
-HDRSEnv = ["data/*.json"]
+"HDRSEnv.data" = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

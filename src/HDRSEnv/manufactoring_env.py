@@ -115,8 +115,9 @@ class TTAEnvironment(gym.Env):
 
     The PBRS shaping term (Ng et al. 1999) is an optional add-on to a base
     reward such as the job-completion reward ``alpha``; it is off by default
-    (``shaping_coef = 0``). Because the discounted sum of the shaping terms
-    telescopes, it leaves the optimal policy of the base reward unchanged when
+    (``shaping_coef = 0``). Phi is evaluated at the observed states, i.e. at
+    the end of consecutive steps. Because the discounted sum of the shaping
+    terms then telescopes, it leaves the optimal policy of the base reward unchanged when
     ``gamma_pbrs`` equals the agent's discount factor. It does not define an
     objective of its own: with every other reward term set to zero, all
     policies are (almost) equally good. Only jobs currently on machines
@@ -334,6 +335,9 @@ class TTAEnvironment(gym.Env):
         self.wtp = []
         self.wit = []
         self.rw = []
+        # Potential of the observed state s_n, carried to the next step so the
+        # shaping term compares consecutive observed states.
+        self._phi_prev = self._compute_phi()
 
         self.max_actions = len(self._agent_stage_ids) * self.action_window
         self.action_space = spaces.Discrete(self.max_actions + 1)   # last action is NOOP
@@ -353,8 +357,9 @@ class TTAEnvironment(gym.Env):
         3. Process disassembly stage.
         4. Advance all production-stage machines.
         5. Process inspection stage.
-        6. Decode and execute the agent's action.
-        7. Compute reward.
+        6. Assign jobs at the stages not controlled by the agent (FIFO).
+        7. Decode and execute the agent's action.
+        8. Compute reward and the next observation.
 
         Parameters
         ----------
@@ -413,9 +418,6 @@ class TTAEnvironment(gym.Env):
         action_mask = self.get_action_mask()
         if not action_mask[action]:
             action = self.max_actions  # redirect to NOOP
-
-        # Compute PBRS potential before executing the action.
-        phi_before = self._compute_phi() if self.shaping_coef > 0.0 else 0.0
 
         # Action execution: decode (stage, job_idx), auto-select machine.
         setup_reward = 0.0
@@ -520,9 +522,16 @@ class TTAEnvironment(gym.Env):
                         # Machine became unavailable between mask computation and step.
                         self.job_manager.push_job_front(stage_label, job)
 
-        # Compute PBRS potential after executing the action.
-        phi_after = self._compute_phi() if self.shaping_coef > 0.0 else 0.0
-        shaping_reward = (self.gamma_pbrs * phi_after - phi_before) if self.shaping_coef > 0.0 else 0.0
+        # PBRS term gamma * Phi(s_{n+1}) - Phi(s_n) between consecutive observed
+        # states (end of the previous step and end of this step), so that it
+        # also covers the work done by the machines during the simulation part
+        # of the step and the discounted sum telescopes.
+        if self.shaping_coef > 0.0:
+            phi_next = self._compute_phi()
+            shaping_reward = self.gamma_pbrs * phi_next - self._phi_prev
+            self._phi_prev = phi_next
+        else:
+            shaping_reward = 0.0
 
         all_finished = self.job_manager.get_finished_jobs()
         n_prev = self.finished_jobs_before_time_step

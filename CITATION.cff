@@ -8,10 +8,13 @@ type: software
 authors:
   - family-names: Stein
     given-names: Nicolas
+    affiliation: "Technische Hochschule Mittelhessen - University of Applied Sciences, Germany"
   - family-names: Mishra
     given-names: Ashutosh
+    affiliation: "Indian Institute of Information Technology Allahabad, India"
   - family-names: Kittel
     given-names: Fabian
+    affiliation: "Technische Hochschule Mittelhessen - University of Applied Sciences, Germany"
 keywords:
   - reinforcement learning
   - scheduling

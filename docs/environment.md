@@ -14,7 +14,7 @@ behaviour, the key is named.
 | $N$ | number of components per product, $j = 1, \dots, N$ | plant file `N` |
 | $P$ | set of product types $p$ | plant file `product_configs` |
 | $M_k$ | machines at stage $k$; $\bar M = \max_k \lvert M_k \rvert$ | plant file `machines_per_stage` |
-| $\mathcal{A} \subseteq \{1,\dots,Q\}$ | agent-controlled stages, $S = \lvert\mathcal{A}\rvert$, ordered $k_1 < \dots < k_S$ | `scheduling_stages` (default: all) |
+| $\mathcal{A} \subseteq \lbrace 1,\dots,Q\rbrace$ | agent-controlled stages, $S = \lvert\mathcal{A}\rvert$, ordered $k_1 < \dots < k_S$ | `scheduling_stages` (default: all) |
 | $W$ | action window (visible jobs per controlled stage) | `action_window` |
 | $T$ | episode length in minutes | `MAX_TIME` |
 | $J$ | maximum number of jobs per episode | `max_jobs` |
@@ -22,8 +22,8 @@ behaviour, the key is named.
 | $\sigma_k(q, p)$ | setup time at stage $k$ when a machine switches from type $q$ to type $p$ | plant file `setup_time[q][p][k]` |
 | $\ell_m$ | product type of the last job completed on machine $m$ (undefined at cold start) | |
 
-For a job $i$ of type $p_i$, $r_{ij} \in \{0,1\}$ states whether component
-$j$ is reused (drawn as $\mathrm{Bernoulli}(0.75^{\,p_i+1})$); $\hat r_{ij}$ is
+For a job $i$ of type $p_i$, $r_{ij} \in \lbrace 0,1\rbrace$ states whether component
+$j$ is reused (drawn as $\mathrm{Bernoulli}(0.75^{ p_i+1})$); $\hat r_{ij}$ is
 the inspected value, which differs from $r_{ij}$ with probability
 `inspection_error` (default 0, then $\hat r = r$).
 
@@ -44,9 +44,9 @@ paused.
 without setup is
 
 $$
-\bar p_k(i) = \sum_{j=1}^{N} \Big[(1 - r_{ij})\, a^{\mathrm{new}}_{p_i,k,j}
-  + r_{ij}\, f_{jk}\, a^{\mathrm{rec}}_{p_i,k,j}\Big],
-\qquad f_{jk} = \exp\!\big(-\tfrac{1}{Q} + e^{-j(k-1)}\big),
+\bar p_k(i) = \sum_{j=1}^{N} \Big[(1 - r_{ij}) a^{\mathrm{new}}_{p_i,k,j}
+  + r_{ij} f_{jk} a^{\mathrm{rec}}_{p_i,k,j}\Big],
+\qquad f_{jk} = \exp\big(-\tfrac{1}{Q} + e^{-j(k-1)}\big),
 $$
 
 with $a^{\mathrm{new}}$ and $a^{\mathrm{rec}}$ from `proc_time_new` and
@@ -100,9 +100,9 @@ are free, filling both takes two consecutive steps.
 ## Action space
 
 $$
-\mathcal{U} = \{0, 1, \dots, SW\}, \qquad
-a = (s-1)\,W + w \;\mapsto\; \text{assign job } \mathcal{W}_{k_s}[w] \text{ at stage } k_s,
-\qquad a = SW \;\mapsto\; \text{NOOP},
+\mathcal{U} = \lbrace 0, 1, \dots, SW\rbrace, \qquad
+a = (s-1) W + w  \mapsto \text{assign job } \mathcal{W}_{k_s}[w] \text{ at stage } k_s,
+\qquad a = SW  \mapsto \text{NOOP},
 $$
 
 for $s = 1, \dots, S$ and $w = 0, \dots, W-1$ (`Discrete(S*W + 1)`).
@@ -135,7 +135,7 @@ machines) are zero.
 | `machine_last_product` | $(S, \bar M, \lvert P\rvert)$ | one-hot of $\ell_m$; zero at cold start | `machine_last_product` |
 | `machine_is_failed` | $(S, \bar M)$ | 1 if machine is under repair | `machine_is_failed` |
 | `machine_age` | $(S, \bar M)$ | $\min(\text{time since last repair} / T, 1)$ | `machine_age` |
-| `global` | $(4)$ | $\big[\,t/T,\ \min(n_{\mathrm{sys}}/J, 1),\ n_{\mathrm{fin}}/J,\ n_{\mathrm{fail}}/\sum_k \lvert M_k\rvert\,\big]$ | `global` |
+| `global` | $(4)$ | $\big[ t/T,\ \min(n_{\mathrm{sys}}/J, 1),\ n_{\mathrm{fin}}/J,\ n_{\mathrm{fail}}/\sum_k \lvert M_k\rvert \big]$ | `global` |
 | `queue_composition` | $(S, \lvert P\rvert)$ | share of each type in the **whole** queue (not only the window) | `queue_composition` |
 
 $n_{\mathrm{sys}}$ is the number of arrived but unfinished jobs, $n_{\mathrm{fin}}$
@@ -171,11 +171,11 @@ Set `obs_features` in the scenario file to choose another subset.
 The reward of step $n$ is
 
 $$
-r_n = \alpha\, \Delta F_n
- \;+\; \eta\, B_n
- \;+\; \omega\, \big(1 - \rho^{\mathrm{wait}}_n\big)\,\mathbb{1}[\text{assignment}]
- \;+\; \lambda\, \big(\gamma_\Phi\, \Phi(s_{n+1}) - \Phi(s_n)\big)
- \;-\; \kappa\, \frac{\sigma_k(\ell_m, p_i) - \sigma_k(p_i, p_i)}{T}\,\mathbb{1}[\text{assignment}],
+r_n = \alpha \Delta F_n
+  + \eta B_n
+  + \omega \big(1 - \rho^{\mathrm{wait}}_n\big) \mathbb{1}[\text{assignment}]
+  + \lambda \big(\gamma_\Phi \Phi(s_{n+1}) - \Phi(s_n)\big)
+  - \kappa \frac{\sigma_k(\ell_m, p_i) - \sigma_k(p_i, p_i)}{T} \mathbb{1}[\text{assignment}],
 $$
 
 | Symbol | Key | Default |
@@ -231,7 +231,9 @@ $$
 \Phi(s) = -\frac{1}{T} \sum_{i \in \mathcal{B}} \Big[\text{remaining time on } m(i) + \sum_{l=k(i)+1}^{Q} e_l(i)\Big].
 $$
 
-Queued jobs do not count, so $\Phi = 0$ for an idle plant. The term leaves
+$s_n$ is the state observed by the agent before step $n$, i.e. at the end of
+step $n-1$, so the term also covers the work done by the machines during the
+step. Queued jobs do not count, so $\Phi = 0$ for an idle plant. The term leaves
 the optimal policy of the other terms unchanged only if $\gamma_\Phi$ equals
 the agent's discount factor (0.99 in `demo/train_ppo.py`). It is meant as an
 add-on to $\alpha$ and defines no objective on its own.

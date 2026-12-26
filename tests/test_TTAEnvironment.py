@@ -355,6 +355,33 @@ def test_aging_reward_only_for_assignments(base_config):
     assert any(r > 0.0 for r in assign_rewards)
 
 
+def test_shaping_telescopes_over_observed_states(base_config):
+    """With only the shaping term on, the discounted return equals
+    gamma^N * Phi(s_N) - Phi(s_0), whatever the policy does."""
+    base_config['scheduling_stages'] = [3, 4]
+    base_config['alpha'] = 0.0
+    base_config['shaping_coef'] = 1.0
+    base_config['gamma_pbrs'] = 0.99
+    base_config['arrival_rate'] = 2.0
+    env = TTAEnvironment(base_config, seed=5)
+    obs, info = env.reset(seed=5)
+    phi_0 = env._compute_phi()
+    noop = env.max_actions
+
+    discounted, disc = 0.0, 1.0
+    for _ in range(300):
+        mask = info["action_mask"]
+        assign = [a for a in range(noop) if mask[a]]
+        obs, reward, terminated, truncated, info = env.step(assign[-1] if assign else noop)
+        discounted += disc * reward
+        disc *= env.gamma_pbrs
+        if terminated or truncated:
+            break
+
+    assert discounted == pytest.approx(disc * env._compute_phi() - phi_0, abs=1e-9)
+    assert any(r != 0.0 for r in env.rw)
+
+
 def _make_job(env, job_id, product_id, recycle, recycle_est):
     """Build a normal-quality job that is ready to enter stage 1."""
     jm = env.job_manager

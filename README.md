@@ -24,7 +24,7 @@ covers a range of disturbance regimes rather than a single fixed scenario.
 Alongside the environment, this repository provides:
 
 - A maskable, recurrent (LSTM) PPO agent built on [RLlib](https://docs.ray.io/en/latest/rllib/index.html)
-- Five dispatching-rule baselines (Random, FIFO, SPT, SRPT, SetupAwareSRPT)
+- A random baseline and four dispatching rules (FIFO, SPT, SRPT, SetupAwareSRPT)
 - A rolling-horizon **Iterated Greedy** metaheuristic baseline, an established
   method for flow shops with sequence-dependent setups, in the same interface
   as the learned and rule-based agents
@@ -42,10 +42,11 @@ pip install -e ".[rl,dev]"   # environment, all agents incl. PPO, tests
 pip install -e ".[dev]"      # environment and non-learned baselines only, no Ray/Torch
 ```
 
-Install in editable mode from the clone: the scenario files in `configs/` are
-read from the repository root. The pinned
-`requirements.txt` (with Ray/Torch) and `requirements-dev.txt` (without) pin
-exact versions for a reproducible environment.
+Python 3.10 to 3.12 is supported (numpy 1.26 and ray 2.40 have no packages for
+newer versions). Install in editable mode from the clone: the scenario files in
+`configs/` are read from the repository root. `requirements.txt` (with
+Ray/Torch) and `requirements-dev.txt` (without) constrain the dependencies to
+the tested release series.
 
 ## Quickstart
 
@@ -84,10 +85,11 @@ env = gym.make("HDRS-v0", config=load_config("smartphone_medium_load"))
 `TTAEnvironment` (`src/HDRSEnv/manufactoring_env.py`) models a plant with a
 disassembly/quality-assessment stage, a configurable number of sequential
 processing stages, and a final inspection stage. Disassembly and inspection
-are handled automatically; the agent controls job assignment at one or more
-processing stages, chosen by a utilisation analysis — non-bottleneck stages
-are dispatched by FIFO instead of adding uninformative decisions to the
-action space.
+are handled automatically; the agent controls job assignment at the
+processing stages listed in `scheduling_stages` of the scenario file (default:
+all stages). The included scenarios let the agent control the bottleneck
+stages; the other stages are dispatched by FIFO instead of adding
+uninformative decisions to the action space.
 
 **Action space**: `Discrete(|controlled stages| × action_window + 1)`. The
 agent picks a `(stage, job)` pair from a sliding window of the oldest queued
@@ -137,7 +139,7 @@ r =  alpha        * (jobs finished in this step)
 | `stage_reward_deferred` | `false` | Rank reward only: `false` pays it at assignment, `true` when the job completes the stage. |
 | `wait_coef` | `0.0` | Aging reward `wait_coef * (1 - wait_rank)`; the longest-waiting job in the window has `wait_rank = 0`. |
 | `setup_coef` | `0.0` | Penalty for the extra setup time of a cross-type changeover, normalised by `MAX_TIME`. |
-| `shaping_coef` | `0.0` | Potential-based shaping (Ng et al., 1999) with `Phi(s) = -(remaining work of the jobs on stage machines) / MAX_TIME`. Meant as an add-on to `alpha`: it does not change the optimal policy and defines no objective of its own. |
+| `shaping_coef` | `0.0` | Potential-based shaping (Ng et al., 1999) with `Phi(s) = -(remaining work of the jobs on stage machines) / MAX_TIME`, evaluated at consecutive observed states. Meant as an add-on to `alpha`: it does not change the optimal policy and defines no objective of its own. |
 | `gamma_pbrs` | `0.999` | Discount of the shaping term; must equal the agent's discount factor (`0.99` in `demo/train_ppo.py`). |
 
 Examples from `configs/`:
@@ -199,6 +201,8 @@ matplotlib figure without showing it; call `plt.show()` or
 `fig.savefig(path)`.
 
 ## Training PPO
+
+Requires the `rl` extra (`pip install -e ".[rl,dev]"`).
 
 ```bash
 # default: medium-load smartphone config, single seed 0, 2M timesteps
