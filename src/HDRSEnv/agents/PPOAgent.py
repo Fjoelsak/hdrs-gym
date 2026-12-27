@@ -57,6 +57,7 @@ class PPOAgent:
     ----------
     env_config : dict
         TTAEnvironment config dict (same as passed to TTAEnvironment()).
+        Its ``seed`` key, if set, also seeds RLlib.
     model_path : str or None
         Path to an RLlib checkpoint directory to restore from.
     n_workers : int
@@ -134,6 +135,8 @@ class PPOAgent:
             )
             .environment("TTAEnv", env_config=env_config)
             .framework("torch")
+            # RLlib seeds every rollout worker's env differently from this value.
+            .debugging(seed=env_config.get("seed"))
             .env_runners(
                 num_env_runners=n_workers,
                 rollout_fragment_length="auto",

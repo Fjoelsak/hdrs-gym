@@ -36,6 +36,8 @@ class MachineManager:
             Configuration parameters such as failure probabilities and repair times.
         jobManager : JobManager
             Instance managing job queues and scheduling.
+        seed : int, numpy.random.SeedSequence or None
+            Seed of the generator that seeds the individual machines.
         """
         self.main_rng = np.random.default_rng(seed)
 
@@ -85,7 +87,7 @@ class MachineManager:
 
         Parameters
         ----------
-        seed : int, optional
+        seed : int or numpy.random.SeedSequence, optional
             If provided, re-initializes the RNG for reproducible resets.
         """
         if seed is not None:

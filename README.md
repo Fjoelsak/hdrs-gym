@@ -70,6 +70,9 @@ n_finished = len(env.job_manager.get_finished_jobs())
 print(f"Finished {n_finished} jobs")
 ```
 
+`reset(seed=...)` reproduces an episode, and schedulers run with the same seed
+face the same jobs and machine failures.
+
 The environment is also registered with Gymnasium:
 
 ```python

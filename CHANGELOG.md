@@ -14,6 +14,8 @@ First public release.
   arrivals, quality-dependent routing (scrap / normal / high-quality bypass),
   sequence-dependent setup times, machine failures (Poisson or Weibull) and
   action masking; registered as `HDRS-v0`.
+- Seeded episodes with common random numbers: for a given seed all schedulers
+  face the same jobs and machine failures.
 - Rank-based dense reward (default), sequence-rank variant, sparse
   job-completion reward and optional potential-based shaping on top of it
   (off by default), selectable per configuration.

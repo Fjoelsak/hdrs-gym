@@ -148,7 +148,7 @@ class TTAEnvironment(gym.Env):
                     ``'machine_age'``, ``'global'`` and ``'queue_composition'``.
                     See docs/environment.md.
         seed : int or None
-            Seed forwarded to JobManager and MachineManager for reproducibility.
+            Seed for job and machine randomness; falls back to ``config['seed']``.
         """
         super(TTAEnvironment, self).__init__()
 
@@ -199,8 +199,11 @@ class TTAEnvironment(gym.Env):
         with open(config['plant_config_file'], "r") as f:
             plant_data = json.load(f)
 
-        self.job_manager = JobManager(plant_data, config, seed)
-        self.machine_Manager = MachineManager(plant_data, config, self.job_manager, seed)
+        if seed is None:
+            seed = config.get('seed')
+        job_seed, machine_seed = self._split_seed(seed)
+        self.job_manager = JobManager(plant_data, config, job_seed)
+        self.machine_Manager = MachineManager(plant_data, config, self.job_manager, machine_seed)
 
         # initialize time tracking
         self.time = 0.0
@@ -306,6 +309,13 @@ class TTAEnvironment(gym.Env):
         self.finished_jobs_after_time_step = 0
         self.finished_jobs_before_time_step = 0
 
+    @staticmethod
+    def _split_seed(seed):
+        """Return independent seeds for jobs and machines, or (None, None)."""
+        if seed is None:
+            return None, None
+        return np.random.SeedSequence(seed).spawn(2)
+
     def reset(self, seed=None, options=None):
         """
         Reset the environment to an initial state.
@@ -313,7 +323,8 @@ class TTAEnvironment(gym.Env):
         Parameters
         ----------
         seed : int or None
-            RNG seed for this episode.
+            Reseeds all job and machine randomness. With None the random streams
+            continue, so consecutive episodes differ.
         options : dict or None
             Unused; present for Gymnasium API compatibility.
 
@@ -326,8 +337,9 @@ class TTAEnvironment(gym.Env):
         """
         super().reset(seed=seed)
         self.time = 0.0
-        self.job_manager.reset()
-        self.machine_Manager.reset(seed)
+        job_seed, machine_seed = self._split_seed(seed)
+        self.job_manager.reset(job_seed)
+        self.machine_Manager.reset(machine_seed)
 
         self.finished_jobs_before_time_step = 0
         self.finished_jobs_after_time_step = 0

@@ -37,8 +37,17 @@ otherwise it is disassembled first. All jobs then pass stages $1, \dots, Q$ in
 order and a final inspection. A completed operation is repeated (rework) with
 probability `rework_prob` $\cdot \frac{1}{N}\sum_j r_{ij}$, at most
 `max_rework` times. Machines fail (exponential or Weibull time to failure) and
-are repaired after a normally distributed time; a job on a failed machine is
+and are repaired after a normally distributed time; a job on a failed machine is
 paused.
+
+**Randomness and seeding.** All attributes of a job, including its
+processing-time noise and rework outcomes, are drawn when it arrives, and
+machine failures come from separate per-machine generators. For a given seed all
+schedulers therefore face the same jobs and failures (common random numbers).
+`reset(seed=s)` reseeds everything; `reset()` continues the random streams. The
+`seed` argument of the constructor, or else the config key `seed`, sets the
+initial seed. `PPOAgent` also passes the config key to RLlib, which gives every
+rollout worker its own seed; PPO training itself is not bit-reproducible.
 
 **Processing time.** The expected processing time of job $i$ at stage $k$
 without setup is
@@ -59,7 +68,9 @@ $$
 \qquad \text{duration} = \tilde p_k(i) + \sigma_k(\ell_m, p_i),
 $$
 
-with $c$ = `proc_time_cv` (deterministic for $c = 0$). At cold start
+with $c$ = `proc_time_cv` (deterministic for $c = 0$); the noise factor
+$\tilde p_k(i) / \bar p_k(i)$ of every operation, repetitions included, is drawn at
+arrival. At cold start
 $\ell_m := p_i$, so only the same-type setup applies.
 
 **Estimates used in observations and rankings.** All of them use the inspected

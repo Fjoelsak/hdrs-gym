@@ -50,7 +50,7 @@ class JobManager:
             Data describing the plant layout and product configurations.
         config : dict
             Simulation parameters such as arrival rates, timing constants, etc.
-        seed : int or None
+        seed : int, numpy.random.SeedSequence or None
             Seed for random number generator.
         """
         # own random number generator for reproducibility
@@ -135,11 +135,18 @@ class JobManager:
         self._finished_jobs = []
         self._process_log = []
 
-    def reset(self):
+    def reset(self, seed=None):
         """
         Resets the job manager to its initial state for a new simulation episode.
         Clears queues, logs, and counters.
+
+        Parameters
+        ----------
+        seed : int, numpy.random.SeedSequence or None
+            If given, re-initializes the RNG; otherwise the stream continues.
         """
+        if seed is not None:
+            self.rng = np.random.default_rng(seed)
         self.time = 0.0
         self.next_arrival = self._sample_next_arrival()
         self.next_job_id = 0
@@ -181,6 +188,7 @@ class JobManager:
             job = Job(self.next_job_id, m, sd, self.time, self.product_configs[m],
                       self.quality_mu, self.quality_std)
             self.next_job_id += 1
+            self.draw_operation_randomness(job)
 
             if job.is_high_quality():
                 job.tta = 0
@@ -207,6 +215,27 @@ class JobManager:
 
             self.next_arrival = self._sample_next_arrival()
 
+    def draw_operation_randomness(self, job):
+        """
+        Draw the processing-time noise and rework outcomes of a job's operations.
+
+        Everything random about a job is drawn when it arrives, so that job ``n``
+        is the same under every scheduler for a given seed. A job performs at
+        most ``Q + max_rework`` operations; operation ``stage_k + rework_count``
+        uses the entry at that index.
+
+        Parameters
+        ----------
+        job : Job
+            The job to equip with ``proc_noise`` and ``rework_draw``.
+        """
+        n_operations = self.Q + self.max_rework
+        # Lognormal factors with mean 1 and CV = proc_time_cv (all 1 for CV = 0):
+        # sigma^2 = ln(1 + CV^2), mu = -sigma^2 / 2
+        sigma_ln = np.sqrt(np.log1p(self.proc_time_cv ** 2))
+        job.proc_noise = self.rng.lognormal(-0.5 * sigma_ln ** 2, sigma_ln, n_operations)
+        job.rework_draw = self.rng.random(n_operations)
+
     def requires_rework(self, job, stage_k):
         """
         Decide whether a completed operation has to be repeated.
@@ -215,7 +244,8 @@ class JobManager:
         actually installed. The probability scales with how much of the product
         is reused, so jobs with more recycled content are more likely to need
         rework -- and no scheduler can predict which ones, because the fault is
-        only observable after the operation.
+        only observable after the operation. The underlying uniform draw is made
+        at arrival (``draw_operation_randomness``).
 
         Returns False for every job when ``rework_prob`` is 0 (default), which
         leaves the environment's dynamics unchanged.
@@ -229,7 +259,8 @@ class JobManager:
         if getattr(job, "rework_count", 0) >= self.max_rework:
             return False
         recycled_share = float(np.mean(job.recycle_prob))
-        return bool(self.rng.random() < self.rework_prob * recycled_share)
+        draw = job.rework_draw[stage_k + job.rework_count]
+        return bool(draw < self.rework_prob * recycled_share)
 
     def _observed_recycle_prob(self, true_recycle_prob):
         """
@@ -294,13 +325,14 @@ class JobManager:
         """
         Compute the actual processing time for a job at a given stage.
 
-        When ``proc_time_cv > 0``, the base processing time is sampled from a
-        lognormal distribution whose mean equals the deterministic value and whose
-        coefficient of variation equals ``proc_time_cv``. Setup time is always
-        deterministic. When ``proc_time_cv == 0`` the result is fully deterministic.
+        When ``proc_time_cv > 0``, the base processing time is multiplied by the
+        job's lognormal noise factor for this operation, so it is lognormal with
+        the deterministic value as mean and ``proc_time_cv`` as coefficient of
+        variation. Setup time is always deterministic. When ``proc_time_cv == 0``
+        the result is fully deterministic.
 
-        This method should only be called at **machine assignment** time (once per
-        job-stage pair). For observations, rankings, and reward shaping use
+        This is the realised time and belongs to **machine assignment**. For
+        observations, rankings, and reward shaping use
         ``get_stage_time_estimate`` instead.
 
         Uses the *true* component condition. Under ``inspection_error > 0`` this
@@ -323,13 +355,8 @@ class JobManager:
         """
         base_proc, setup = self._base_stage_time(job, k, last_product_type)
 
-        if self.proc_time_cv > 0 and base_proc > 0:
-            # Lognormal parameterisation: E[X] = base_proc, CV = proc_time_cv.
-            # σ² = ln(1 + CV²),  μ = ln(E[X]) - σ²/2
-            cv2 = self.proc_time_cv ** 2
-            sigma_ln = np.sqrt(np.log(1 + cv2))
-            mu_ln = np.log(base_proc) - 0.5 * sigma_ln ** 2
-            base_proc = self.rng.lognormal(mu_ln, sigma_ln)
+        if self.proc_time_cv > 0:
+            base_proc *= job.proc_noise[k + job.rework_count]
 
         return base_proc + setup
 

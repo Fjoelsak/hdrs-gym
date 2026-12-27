@@ -391,6 +391,7 @@ def _make_job(env, job_id, product_id, recycle, recycle_est):
     job.new_part_prob = 1 - job.recycle_prob
     job.recycle_prob_est = np.array(recycle_est, dtype=float)
     job.stage_index = 0
+    jm.draw_operation_randomness(job)
     return job
 
 

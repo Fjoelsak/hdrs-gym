@@ -22,6 +22,10 @@ class Job:
             Equals ``recycle_prob`` unless ``inspection_error > 0``; this is what
             schedulers observe, while ``recycle_prob`` drives the realised time.
         new_part_prob (np.ndarray or None): Per-component probability of needing a new part.
+        proc_noise (np.ndarray or None): Processing-time factor per operation,
+            indexed by stage index + ``rework_count``.
+        rework_draw (np.ndarray or None): Uniform draw per operation that decides
+            rework, indexed like ``proc_noise``.
     """
 
     def __init__(self, job_id, product_id, sd, arrival_time, cfg, quality_mu, quality_std):
@@ -63,6 +67,8 @@ class Job:
         self.recycle_prob_est = None  # inspected condition; what schedulers see
         self.rework_count = 0       # times this job had to repeat a stage
         self.new_part_prob = None
+        self.proc_noise = None
+        self.rework_draw = None
 
         # Rank-weighted deferred reward: normalised rank at assignment time (0=shortest).
         # Set by the environment when stage_reward_deferred=True; paid at stage completion.
