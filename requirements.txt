@@ -7,6 +7,8 @@ scipy~=1.17.1
 matplotlib~=3.10.1
 torch>=2.5
 ray[rllib]~=2.40.0
+# ray only asks for pyarrow>=9, but pyarrow 26+ needs NumPy 2.
+pyarrow<26
 tensorboard~=2.20.0
 pytest
 pytest-cov
