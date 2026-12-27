@@ -210,6 +210,9 @@ python demo/train_ppo.py
 # high-load config, 3 seeds, more timesteps
 python demo/train_ppo.py --config smartphone_high_load --seeds 0 1 2 --timesteps 15000000
 
+# a scenario file of your own instead of a bundled name
+python demo/train_ppo.py --config examples/powertools/scenario_powertools.json
+
 # see all options
 python demo/train_ppo.py --help
 ```
@@ -227,6 +230,11 @@ python demo/evaluation.py --agents random fifo spt srpt srpt_setup iterated_gree
 # Include a trained PPO model
 python demo/evaluation.py --agents ppo --configs smartphone_medium_load --runs 30 \
     --ppo-models smartphone_medium_load:demo/logs/smartphone_medium_load_lstm_full_sAll_seed0/final
+
+# A scenario file: --ppo-models and the output use its name without ".json"
+python demo/evaluation.py --agents srpt_setup iterated_greedy ppo --runs 30 \
+    --configs examples/powertools/scenario_powertools.json \
+    --ppo-models scenario_powertools:demo/logs/scenario_powertools_lstm_full_sAll_seed0/final
 ```
 
 Writes per-episode CSVs, a `summary.csv` (mean ± std per agent), and, when a

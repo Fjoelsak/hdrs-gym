@@ -2,9 +2,12 @@
 Tests for the bundled scenario files.
 """
 
+import argparse
+from pathlib import Path
+
 import pytest
 
-from HDRSEnv.config import load_config
+from HDRSEnv.config import load_config, scenario_arg
 
 
 @pytest.mark.parametrize("name, factor", [
@@ -30,3 +33,16 @@ def test_max_jobs_does_not_cut_off_arrivals(name):
     cfg = load_config(name)
     expected = cfg["arrival_rate"] * cfg["MAX_TIME"]
     assert cfg["max_jobs"] > expected + 5 * expected ** 0.5
+
+
+@pytest.mark.parametrize("value", [
+    "smartphone_medium_load",
+    str(Path(__file__).resolve().parent.parent / "examples" / "powertools" / "scenario_powertools.json"),
+])
+def test_scenario_arg_accepts_names_and_files(value):
+    assert scenario_arg(value) == value
+
+
+def test_scenario_arg_rejects_unknown_scenarios():
+    with pytest.raises(argparse.ArgumentTypeError):
+        scenario_arg("no_such_scenario")

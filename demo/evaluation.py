@@ -25,6 +25,11 @@ python demo/evaluation.py --agents random fifo spt ppo \\
                  smartphone_medium_load:demo/logs/smartphone_medium_load_lstm_full_sAll_seed0/final \\
                  smartphone_high_load:demo/logs/smartphone_high_load_lstm_full_sAll_seed0/final
 
+# A user-defined scenario file; <config> is then the file name without ".json":
+python demo/evaluation.py --agents srpt_setup iterated_greedy ppo --runs 30 \\
+    --configs examples/powertools/scenario_powertools.json \\
+    --ppo-models scenario_powertools:demo/logs/scenario_powertools_lstm_full_sAll_seed0/final
+
 Output
 ------
 <out_dir>/<config>/
@@ -46,7 +51,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO_ROOT / "src"))
 
 from HDRSEnv.manufacturing_env import TTAEnvironment
-from HDRSEnv.config import config_names, load_config
+from HDRSEnv.config import load_config, scenario_arg
 from HDRSEnv.agents.RandomAgent import RandomAgent
 from HDRSEnv.agents.GreedyFIFOAgent import GreedyFIFOAgent
 from HDRSEnv.agents.SPTAgent import SPTAgent
@@ -230,7 +235,8 @@ def evaluate(
         One of ``ALL_AGENTS``: 'random', 'fifo', 'spt', 'srpt', 'srpt_setup',
         'iterated_greedy', 'ppo'.
     config_name : str
-        Name of a scenario in ``configs/``, e.g. 'smartphone_medium_load'.
+        Name of a scenario in ``configs/``, e.g. 'smartphone_medium_load', or path
+        to a scenario ``.json`` file.
     n_runs : int
         Number of independent episodes.
     ppo_model_path : str or None
@@ -365,9 +371,9 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--configs", nargs="+",
-        choices=config_names(),
+        type=scenario_arg,
         default=["smartphone_medium_load"],
-        help="Load configurations to evaluate on.",
+        help="Scenario names (see configs/) or paths to scenario .json files.",
     )
     parser.add_argument(
         "--runs", type=int, default=30,
@@ -439,14 +445,15 @@ def main() -> None:
         ppo_model_map[config_key] = model_path
 
     if "ppo" in args.agents:
-        missing = [c for c in args.configs if c not in ppo_model_map]
+        missing = [c for c in args.configs if Path(c).stem not in ppo_model_map]
         if missing:
             raise SystemExit(
                 f"--ppo-models is missing entries for: {missing}. "
                 "Provide one CONFIG:PATH per evaluated config."
             )
 
-    for config_name in args.configs:
+    for config in args.configs:
+        config_name = Path(config).stem   # labels output files and --ppo-models
         config_results: dict[str, list[dict]] = {}
         config_out_dir = base_out_dir / config_name
         config_out_dir.mkdir(parents=True, exist_ok=True)
@@ -458,7 +465,7 @@ def main() -> None:
 
             ppo_path = ppo_model_map.get(config_name) if agent_name == "ppo" else None
             results = evaluate(
-                agent_name, config_name, args.runs,
+                agent_name, config, args.runs,
                 ppo_model_path=ppo_path,
                 base_seed=args.seed,
                 obs_features=args.obs_features,

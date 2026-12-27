@@ -25,7 +25,7 @@ First public release.
   evaluation and decision-analysis scripts in `demo/`.
 - Smartphone and automotive plant configurations with load, failure
   and reward variants in `configs/`; `load_config` also accepts the path
-  of a user-defined scenario file.
+  of a user-defined scenario file, as do the training and evaluation scripts.
 - `examples/powertools/`: a user-defined plant and scenario with an
   evaluation and Gantt-chart script.
 - `docs/environment.md`: formal specification of observation, actions,

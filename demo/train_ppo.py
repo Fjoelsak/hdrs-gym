@@ -11,6 +11,9 @@ Usage examples
 # default: medium-load smartphone config, single seed 0, 2M timesteps
 python demo/train_ppo.py
 
+# user-defined scenario file
+python demo/train_ppo.py --config examples/powertools/scenario_powertools.json
+
 # high-load config, 3 seeds
 python demo/train_ppo.py --config smartphone_high_load --seeds 0 1 2
 
@@ -30,6 +33,7 @@ import logging
 import os
 import sys
 import warnings
+from pathlib import Path
 
 # Line-buffer stdout/stderr so progress prints appear immediately when this
 # script is run in the background with output redirected to a file (e.g.
@@ -53,7 +57,7 @@ logging.getLogger("ray").setLevel(logging.ERROR)
 _REPO_ROOT = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(_REPO_ROOT, "src"))
 
-from HDRSEnv.config import config_names, load_config
+from HDRSEnv.config import load_config, scenario_arg
 from HDRSEnv.agents.PPOAgent import PPOAgent
 
 
@@ -67,8 +71,8 @@ def parse_args():
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
-        "--config", choices=config_names(), default="smartphone_medium_load",
-        help="Load configuration, see configs/ for the full list.",
+        "--config", type=scenario_arg, default="smartphone_medium_load",
+        help="Scenario name (see configs/) or path to a scenario .json file.",
     )
     parser.add_argument(
         "--seeds", type=int, nargs="+", default=[0],
@@ -215,7 +219,7 @@ def train_one(config: dict, seed: int, args) -> str:
         "s" + "".join(str(s) for s in sorted(args.scheduling_stages))
         if args.scheduling_stages else "sAll"
     )
-    run_name = f"{args.config}_lstm_{obs_tag}_{sched_tag}_seed{seed}"
+    run_name = f"{Path(args.config).stem}_lstm_{obs_tag}_{sched_tag}_seed{seed}"
     run_dir = os.path.join(args.out_dir, run_name)
     os.makedirs(run_dir, exist_ok=True)
 
