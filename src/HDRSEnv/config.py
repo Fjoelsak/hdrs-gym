@@ -8,6 +8,11 @@ _REPO_ROOT = _SRC_DIR.parent
 _CONFIGS_DIR = _REPO_ROOT / "configs"
 
 
+def config_names() -> list[str]:
+    """Return the names of the bundled scenarios in ``configs/``."""
+    return sorted(p.stem for p in _CONFIGS_DIR.glob("*.json"))
+
+
 def load_config(name: str | Path) -> dict:
     """
     Load an environment configuration by name or from a JSON file.

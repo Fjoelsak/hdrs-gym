@@ -44,53 +44,16 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO_ROOT / "src"))
 
 from HDRSEnv.manufactoring_env import TTAEnvironment
-from HDRSEnv.config import load_config
+from HDRSEnv.config import config_names, load_config
 from HDRSEnv.agents.PPOAgent import PPOAgent
+from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
 
 
 # ---------------------------------------------------------------------------
-# Internal helpers (mirror SetupAwareSRPTAgent logic without importing it)
+# Internal helpers
 # ---------------------------------------------------------------------------
 
-def _setup_cost(env, machine, job, stage_id):
-    """Sequence-dependent setup cost for assigning job to machine at stage_id."""
-    from_p = (
-        machine.last_product_type
-        if machine.last_product_type is not None
-        else job.product_id   # cold start: no penalty
-    )
-    return env.job_manager._setup_time_matrix[from_p, job.product_id, stage_id]
-
-
-def _srpt_key(env, stage_label, job_idx):
-    """
-    SetupAwareSRPT sort key for (stage_label, job_idx):
-        setup(best_machine → job) + base_proc(job, stage) + remaining_pipeline(job, next_stage)
-    Returns np.inf if the action is infeasible.
-    """
-    stage_id = int(stage_label[1:]) - 1
-    queue = env.job_manager.get_queue(stage_label)
-    if job_idx >= len(queue):
-        return np.inf
-    job = queue[job_idx]
-    machines = env.machine_Manager.get_machines_by_stage(stage_label)
-    avail = [m for m in machines if m.is_available()]
-    if not avail:
-        return np.inf
-    best_m = min(avail, key=lambda m: _setup_cost(env, m, job, stage_id))
-    setup = _setup_cost(env, best_m, job, stage_id)
-
-    jm = env.job_manager
-    stage_recov_prob = np.array(jm._stage_recovery_prob(np.arange(1, jm.N + 1), stage_id))
-    raw = np.sum(job.new_part_prob * job.cfg["proc_time_new"][stage_id])
-    rec = np.sum(job.recycle_prob * stage_recov_prob * job.cfg["proc_time_recycled"][stage_id])
-    base_proc = raw + rec
-
-    remaining = jm.get_remaining_pipeline_time(job, from_stage_k=stage_id + 1)
-    return setup + base_proc + remaining
-
-
-def _assigned_machine_info(env, stage_label, job_idx):
+def _assigned_machine_info(env, srpt, stage_label, job_idx):
     """
     Return (normalised_age, same_type) for the machine the env would assign
     (minimum setup cost), mirroring the env's auto-assignment logic.
@@ -104,7 +67,7 @@ def _assigned_machine_info(env, stage_label, job_idx):
     avail = [m for m in machines if m.is_available()]
     if not avail:
         return 0.0, 0
-    best_m = min(avail, key=lambda m: _setup_cost(env, m, job, stage_id))
+    best_m = min(avail, key=lambda m: srpt._setup_cost(m, job, stage_id))
     age = getattr(best_m, "age_since_repair", 0.0) / env.max_time
     same_type = int(
         best_m.last_product_type is None
@@ -150,6 +113,7 @@ def run_analysis(
         env = TTAEnvironment(cfg, seed=seed)
         obs, _ = env.reset(seed=seed)
         ppo_agent.reset_lstm_state()
+        srpt = SetupAwareSRPTAgent(env)
 
         done = False
         while not done:
@@ -173,11 +137,8 @@ def run_analysis(
                         if mask[i] and action_lookup[i][0] != "NOOP"
                     ]
 
-                    # Sort by SetupAwareSRPT key (tie-break: queue position)
-                    ranked = sorted(
-                        valid,
-                        key=lambda x: (_srpt_key(env, x[1][0], x[1][1]), x[1][1]),
-                    )
+                    # Sort by the SetupAwareSRPT agent's own key
+                    ranked = sorted(valid, key=lambda x: srpt._sort_key(x[1]))
 
                     ppo_choice = (stage_label, job_idx)
 
@@ -192,13 +153,13 @@ def run_analysis(
 
                     # Machine features for PPO's choice
                     age_assigned, same_type_ppo = _assigned_machine_info(
-                        env, stage_label, job_idx
+                        env, srpt, stage_label, job_idx
                     )
 
                     # same_type for SetupAwareSRPT's top choice (for comparison)
                     if srpt_top is not None:
                         _, same_type_srpt = _assigned_machine_info(
-                            env, srpt_top[0], srpt_top[1]
+                            env, srpt, srpt_top[0], srpt_top[1]
                         )
                     else:
                         same_type_srpt = 0
@@ -325,9 +286,7 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--config",
-        choices=["smartphone_low_load", "smartphone_medium_load", "smartphone_high_load",
-                 "smartphone_failures_poisson", "smartphone_failures_weibull",
-                 "smartphone_failures_weibull_severe", "automotive_medium_load"],
+        choices=config_names(),
         default="smartphone_failures_weibull_severe",
         help="Environment configuration.",
     )

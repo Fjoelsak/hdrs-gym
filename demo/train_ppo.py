@@ -2,9 +2,9 @@
 """
 Train a recurrent (LSTM) PPO agent with hard action masking on TTAEnvironment via RLlib.
 
-Pre-defined configurations are available in configs/ (see _CONFIG_NAMES below
-for the full list). Multiple seeds can be trained in one call; each run is
-saved independently as an RLlib checkpoint directory.
+Pre-defined configurations are available in configs/ (selected with --config).
+Multiple seeds can be trained in one call; each run is saved independently as an
+RLlib checkpoint directory.
 
 Usage examples
 --------------
@@ -53,23 +53,8 @@ logging.getLogger("ray").setLevel(logging.ERROR)
 _REPO_ROOT = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(_REPO_ROOT, "src"))
 
-from HDRSEnv.config import load_config
+from HDRSEnv.config import config_names, load_config
 from HDRSEnv.agents.PPOAgent import PPOAgent
-
-
-_CONFIG_NAMES = (
-    # Smartphone remanufacturing plant at three load levels.
-    "smartphone_low_load", "smartphone_medium_load", "smartphone_high_load",
-    # Smartphone plant with machine failures: memoryless (Poisson) and two
-    # Weibull wear-out severities.
-    "smartphone_failures_poisson", "smartphone_failures_weibull",
-    "smartphone_failures_weibull_severe",
-    # Second use case: automotive starter/alternator remanufacturing, a
-    # structurally different plant (5 stages, 2 non-adjacent bottlenecks,
-    # 4-category bimodal product mix).
-    "automotive_medium_load",
-)
-CONFIGS = {name: load_config(name) for name in _CONFIG_NAMES}
 
 
 # ---------------------------------------------------------------------------
@@ -82,7 +67,7 @@ def parse_args():
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
-        "--config", choices=list(CONFIGS), default="smartphone_medium_load",
+        "--config", choices=config_names(), default="smartphone_medium_load",
         help="Load configuration, see configs/ for the full list.",
     )
     parser.add_argument(
@@ -288,7 +273,7 @@ def train_one(config: dict, seed: int, args) -> str:
 
 def main():
     args = parse_args()
-    config = CONFIGS[args.config]
+    config = load_config(args.config)
 
     os.environ.setdefault("PYTHONWARNINGS", "ignore::DeprecationWarning")
     if args.num_gpus is not None:

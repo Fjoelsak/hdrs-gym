@@ -102,9 +102,9 @@ final action is always NOOP. Hard action masking is supported via
 `get_action_mask()`.
 
 **Observation space**: a `Dict` with the action mask, per-job queue features
-(product type, recycled-component fraction, wait time, processing time and
-remaining time through the plant, the rank of this remaining time within the
-window, a same-type indicator), per-machine state (remaining time, last
+(product type, recycled-component fraction, wait time, processing time at the
+stage, processing time downstream, the rank within the window by remaining time
+including the current stage, a same-type indicator), per-machine state (remaining time, last
 product type, failure state, age), and global features (elapsed time, jobs in
 system, finished jobs, failed machines). The rank feature ignores setups.
 
@@ -142,7 +142,7 @@ r =  alpha        * (jobs finished in this step)
 | `stage_reward_deferred` | `false` | Rank reward only: `false` pays it at assignment, `true` when the job completes the stage. |
 | `wait_coef` | `0.0` | Aging reward `wait_coef * (1 - wait_rank)`; the longest-waiting job in the window has `wait_rank = 0`. |
 | `setup_coef` | `0.0` | Penalty for the extra setup time of a cross-type changeover, normalised by `MAX_TIME`. |
-| `shaping_coef` | `0.0` | Potential-based shaping (Ng et al., 1999) with `Phi(s) = -(remaining work of the jobs on stage machines) / MAX_TIME`, evaluated at consecutive observed states. Meant as an add-on to `alpha`: it does not change the optimal policy and defines no objective of its own. |
+| `shaping_coef` | `0.0` | Potential-based shaping (Ng et al., 1999) with `Phi(s) = -(remaining work of the jobs on stage machines) / MAX_TIME`, evaluated at consecutive observed states. Meant as an add-on to `alpha`: it leaves the optimal policy approximately unchanged (see [docs/environment.md](docs/environment.md)) and defines no objective of its own. |
 | `gamma_pbrs` | `0.999` | Discount of the shaping term; must equal the agent's discount factor (`0.99` in `demo/train_ppo.py`). |
 
 Examples from `configs/`:

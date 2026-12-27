@@ -36,8 +36,8 @@ bypasses the plant and counts as finished; if $z_i < \mu_z - 2\sigma_z$ it is
 scrapped (all components new, $r_{ij}=0$) and enters stage 1 directly;
 otherwise it is disassembled first. All jobs then pass stages $1, \dots, Q$ in
 order and a final inspection. A completed operation is repeated (rework) with
-probability `rework_prob` $\cdot \frac{1}{N}\sum_j r_{ij}$, at most
-`max_rework` times. Machines fail (exponential or Weibull time to failure) and
+probability `rework_prob` $\cdot \frac{1}{N}\sum_j r_{ij}$; each job is reworked
+at most `max_rework` times in total, over all stages. Machines fail (exponential or Weibull time to failure) and
 and are repaired after a normally distributed time; a job on a failed machine is
 paused.
 
@@ -245,10 +245,13 @@ $$
 
 $s_n$ is the state observed by the agent before step $n$, i.e. at the end of
 step $n-1$, so the term also covers the work done by the machines during the
-step. Queued jobs do not count, so $\Phi = 0$ for an idle plant. The term leaves
-the optimal policy of the other terms unchanged only if $\gamma_\Phi$ equals
-the agent's discount factor (0.99 in `demo/train_ppo.py`). It is meant as an
-add-on to $\alpha$ and defines no objective on its own.
+step. Queued jobs do not count, so $\Phi = 0$ for an idle plant. If
+$\gamma_\Phi$ equals the agent's discount factor (0.99 in `demo/train_ppo.py`),
+the discounted shaping terms telescope. The invariance of the optimal policy is
+nevertheless only approximate: it requires $\Phi = 0$ at the end of the episode,
+but jobs can still be on machines at $t = T$. This mainly affects decisions near
+the end of an episode. The term is meant as an add-on to $\alpha$ and defines no
+objective on its own.
 
 **Settings in the included scenarios.**
 
@@ -268,9 +271,11 @@ finished. `truncated` is always `False`.
 `ActionMaskLSTMModel`. All observation arrays except `action_mask` are
 flattened and concatenated in alphabetical key order, passed through a fully
 connected trunk (default two layers of 256 units) and an LSTM (256 units,
-sequence length 20), followed by a policy and a value head. The mask is not a
+sequence length 20 by default), followed by a policy and a value head. The mask is not a
 network input: it is applied to the policy logits as
 $\text{logit}_a + \max(\log m_a, -10^{10})$, so invalid actions have
 probability (practically) zero. The LSTM state is kept across the steps of an
-episode and reset with `reset_lstm_state()`. The discount factor is
-`--gamma-ppo` (default 0.99) in `demo/train_ppo.py`.
+episode and reset with `reset_lstm_state()`. `demo/train_ppo.py` overrides the
+agent defaults with a sequence length of 64 (`--max-seq-len`) and a learning
+rate of $3 \cdot 10^{-4}$ (`--lr`; agent default $10^{-4}$); its discount factor
+is `--gamma-ppo` (default 0.99).

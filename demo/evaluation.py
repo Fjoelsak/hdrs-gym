@@ -45,7 +45,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO_ROOT / "src"))
 
 from HDRSEnv.manufactoring_env import TTAEnvironment
-from HDRSEnv.config import load_config
+from HDRSEnv.config import config_names, load_config
 from HDRSEnv.agents.RandomAgent import RandomAgent
 from HDRSEnv.agents.GreedyFIFOAgent import GreedyFIFOAgent
 from HDRSEnv.agents.SPTAgent import SPTAgent
@@ -229,7 +229,7 @@ def evaluate(
     n_runs : int
         Number of independent episodes.
     ppo_model_path : str or None
-        Path to the PPO model for this config (.zip, without extension).
+        RLlib checkpoint directory of the PPO model for this config.
         Required when agent_name is 'ppo'.
     base_seed : int
         Seeds are assigned as base_seed, base_seed+1, …, base_seed+n_runs-1.
@@ -356,7 +356,7 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--configs", nargs="+",
-        choices=sorted(p.stem for p in (_REPO_ROOT / "configs").glob("*.json")),
+        choices=config_names(),
         default=["smartphone_medium_load"],
         help="Load configurations to evaluate on.",
     )

@@ -16,8 +16,8 @@ _ALL_QUEUE_FEATURES = (
     'wait_time',
     'est_proc_time',              # processing time at current stage, normalised to [0,1]
     'proc_time_rank',             # rank within stage queue by current-stage time (0 = shortest, SPT-order)
-    'remaining_pipeline_time',    # total estimated time from current stage onward, normalised to [0,1]
-    'remaining_pipeline_rank',    # rank within stage queue by remaining pipeline time (0 = shortest, SRPT-order)
+    'remaining_pipeline_time',    # estimated time of the downstream stages (current stage excluded), normalised to [0,1]
+    'remaining_pipeline_rank',    # rank within stage queue by time of current + downstream stages (0 = shortest, SRPT-order)
     'same_type',                  # 1 if any available machine at this stage already has this job's product type loaded (no cross-type setup), else 0
     # machine_age is a machine-level observation (not queue-level): see _include_machine_age below
 )
@@ -117,9 +117,10 @@ class TTAEnvironment(gym.Env):
     reward such as the job-completion reward ``alpha``; it is off by default
     (``shaping_coef = 0``). Phi is evaluated at the observed states, i.e. at
     the end of consecutive steps. Because the discounted sum of the shaping
-    terms then telescopes, it leaves the optimal policy of the base reward unchanged when
-    ``gamma_pbrs`` equals the agent's discount factor. It does not define an
-    objective of its own: with every other reward term set to zero, all
+    terms then telescopes when ``gamma_pbrs`` equals the agent's discount factor,
+    it leaves the optimal policy of the base reward approximately unchanged. The
+    invariance is not exact, because jobs can still be on machines when the
+    episode ends (Phi != 0). It does not define an objective of its own: with every other reward term set to zero, all
     policies are (almost) equally good. Only jobs currently on machines
     contribute to Phi (queued jobs are excluded), so NOOP on an idle plant
     yields zero shaping.
@@ -160,7 +161,7 @@ class TTAEnvironment(gym.Env):
         # meant as an add-on to a base reward (e.g. alpha). 0 (default) disables it.
         self.shaping_coef = config.get('shaping_coef', 0.0)
         # Discount factor used in the PBRS term F = gamma_pbrs * Phi(s') - Phi(s).
-        # Must match the PPO gamma to preserve policy-invariance of PBRS.
+        # Must match the PPO gamma so that the shaping terms telescope.
         self.gamma_pbrs = config.get('gamma_pbrs', 0.999)
         # Immediate penalty for cross-type changeovers, normalised by MAX_TIME.
         # penalty = -setup_coef * (actual_setup - same_type_setup) / MAX_TIME.

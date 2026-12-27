@@ -40,7 +40,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO_ROOT / "src"))
 
 from HDRSEnv.manufactoring_env import TTAEnvironment
-from HDRSEnv.config import load_config
+from HDRSEnv.config import config_names, load_config
 from HDRSEnv.agents.PPOAgent import PPOAgent
 from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
 
@@ -238,9 +238,7 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--config",
-        choices=["smartphone_low_load", "smartphone_medium_load", "smartphone_high_load",
-                 "smartphone_failures_poisson", "smartphone_failures_weibull",
-                 "smartphone_failures_weibull_severe", "automotive_medium_load"],
+        choices=config_names(),
         default="smartphone_failures_weibull_severe",
     )
     parser.add_argument("--ppo-model", required=True, metavar="PATH")
