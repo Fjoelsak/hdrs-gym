@@ -37,8 +37,8 @@ scrapped (all components new, $r_{ij}=0$) and enters stage 1 directly;
 otherwise it is disassembled first. All jobs then pass stages $1, \dots, Q$ in
 order and a final inspection. A completed operation is repeated (rework) with
 probability `rework_prob` $\cdot \frac{1}{N}\sum_j r_{ij}$; each job is reworked
-at most `max_rework` times in total, over all stages. Machines fail (exponential or Weibull time to failure) and
-and are repaired after a normally distributed time; a job on a failed machine is
+at most `max_rework` times in total, over all stages. Machines fail (exponential or Weibull time to failure) and are
+repaired after a normally distributed time; a job on a failed machine is
 paused.
 
 **Randomness and seeding.** All attributes of a job, including its

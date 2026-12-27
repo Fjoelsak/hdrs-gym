@@ -4,8 +4,9 @@ Reproducible multi-run evaluation script for TTAEnvironment.
 
 Evaluates Random, GreedyFIFO, SPT, SRPT, SetupAwareSRPT, and PPO agents across load configurations.
 Outputs per-run metrics to CSV and prints a mean ± std summary table.
-When PPO results are present, pairwise Wilcoxon signed-rank tests are run
-against each heuristic baseline (α = 0.05).
+When PPO results are present, pairwise Wilcoxon signed-rank tests on episode
+reward, throughput and mean lead time are run against each heuristic baseline
+(α = 0.05, not corrected for multiple comparisons).
 
 Usage
 -----
@@ -29,7 +30,7 @@ Output
 <out_dir>/<config>/
   <agent>_<config>.csv     - per-run metrics (one row per run)
   summary.csv              - mean ± std for every agent in this config
-  wilcoxon.csv             - Wilcoxon p-values: PPO vs each baseline
+  wilcoxon.csv             - Wilcoxon p-values: PPO vs each baseline, per metric
 """
 
 import argparse
@@ -67,6 +68,11 @@ SUMMARY_METRICS = [
     "mean_utilisation",
     "mean_queue_len",
 ]
+
+
+# Metrics compared by the paired Wilcoxon tests. The reward is only a training
+# proxy, so throughput and lead time are tested as well.
+WILCOXON_METRICS = ["total_reward", "n_finished", "mean_lead_time"]
 
 
 # ---------------------------------------------------------------------------
@@ -308,35 +314,39 @@ def _wilcoxon_tests(
     config_name: str,
 ) -> list[dict]:
     """
-    Run pairwise Wilcoxon signed-rank tests comparing PPO episodic reward
-    against each heuristic baseline.
+    Run pairwise Wilcoxon signed-rank tests of PPO against each heuristic
+    baseline on every metric in ``WILCOXON_METRICS``.
 
-    Uses the first min(|ppo|, |baseline|) paired observations.
+    Uses the first min(|ppo|, |baseline|) paired observations. Returns one row
+    per (baseline, metric) pair.
     """
-    ppo_rewards = [r["total_reward"] for r in ppo_results]
     rows = []
     print(f"\n  Wilcoxon signed-rank tests (PPO vs baselines) - config: {config_name}")
-    print(f"  {'Baseline':<12} {'Statistic':>12}  {'p-value':>10}  {'sig?':>6}")
-    print(f"  {'-' * 46}")
+    print(f"  {'Baseline':<16} {'Metric':<16} {'Statistic':>10}  {'p-value':>10}  {'sig?':>4}")
+    print(f"  {'-' * 62}")
     for baseline_name, base_results in baseline_results.items():
-        base_rewards = [r["total_reward"] for r in base_results]
-        n = min(len(ppo_rewards), len(base_rewards))
-        try:
-            stat, p = stats.wilcoxon(ppo_rewards[:n], base_rewards[:n])
-        except ValueError as exc:
-            # Happens when all differences are zero (identical agents)
-            stat, p = float("nan"), float("nan")
-            print(f"  Warning: Wilcoxon failed for {baseline_name}: {exc}")
-        sig = "*" if p < 0.05 else ""
-        print(f"  {baseline_name:<12} {stat:>12.1f}  {p:>10.4f}  {sig:>6}")
-        rows.append({
-            "config": config_name,
-            "baseline": baseline_name,
-            "n_pairs": n,
-            "statistic": stat,
-            "p_value": p,
-            "significant_alpha05": p < 0.05,
-        })
+        n = min(len(ppo_results), len(base_results))
+        for metric in WILCOXON_METRICS:
+            try:
+                stat, p = stats.wilcoxon(
+                    [r[metric] for r in ppo_results[:n]],
+                    [r[metric] for r in base_results[:n]],
+                )
+            except ValueError as exc:
+                # Happens when all differences are zero (identical agents)
+                stat, p = float("nan"), float("nan")
+                print(f"  Warning: Wilcoxon failed for {baseline_name}, {metric}: {exc}")
+            sig = "*" if p < 0.05 else ""
+            print(f"  {baseline_name:<16} {metric:<16} {stat:>10.1f}  {p:>10.4f}  {sig:>4}")
+            rows.append({
+                "config": config_name,
+                "baseline": baseline_name,
+                "metric": metric,
+                "n_pairs": n,
+                "statistic": stat,
+                "p_value": p,
+                "significant_alpha05": p < 0.05,
+            })
     return rows
 
 

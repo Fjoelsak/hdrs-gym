@@ -42,6 +42,8 @@ torch_mod.zeros = lambda *a, **kw: MagicMock()
 torch_mod.cat = lambda *a, **kw: MagicMock()
 torch_mod.clamp = lambda *a, **kw: MagicMock()
 torch_mod.log = lambda *a, **kw: MagicMock()
+# scipy looks up torch.Tensor once "torch" is in sys.modules.
+torch_mod.Tensor = type("Tensor", (), {})
 
 nn_mod = sys.modules["torch.nn"]
 nn_mod.Module = type("Module", (), {"__init__": lambda s: None})

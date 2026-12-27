@@ -231,7 +231,8 @@ python demo/evaluation.py --agents ppo --configs smartphone_medium_load --runs 3
 
 Writes per-episode CSVs, a `summary.csv` (mean ± std per agent), and, when a
 PPO model is included, a `wilcoxon.csv` with paired Wilcoxon signed-rank
-tests against every heuristic. Output goes to `--out-dir` (default
+tests on reward, throughput and mean lead time against every heuristic
+(uncorrected for multiple comparisons). Output goes to `--out-dir` (default
 `demo/results/`).
 
 `demo/analyze_episode_strategy.py` and `demo/analyze_ppo_decisions.py`
