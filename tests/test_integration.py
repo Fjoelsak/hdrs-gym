@@ -1,7 +1,7 @@
 import pytest
 import numpy as np
 
-from HDRSEnv.manufactoring_env import TTAEnvironment
+from HDRSEnv.manufacturing_env import TTAEnvironment
 from HDRSEnv.agents.RandomAgent import RandomAgent
 from HDRSEnv.agents.GreedyFIFOAgent import GreedyFIFOAgent
 

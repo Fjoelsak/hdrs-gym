@@ -26,7 +26,7 @@ sys.path.insert(0, str(_REPO_ROOT / "src"))
 sys.path.insert(0, str(_REPO_ROOT / "demo"))
 
 from HDRSEnv.config import load_config  # noqa: E402
-from HDRSEnv.manufactoring_env import TTAEnvironment  # noqa: E402
+from HDRSEnv.manufacturing_env import TTAEnvironment  # noqa: E402
 from evaluation import HEURISTIC_AGENTS, _build_agent, _run_episode  # noqa: E402
 
 

@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from unittest.mock import MagicMock, PropertyMock
 
-from HDRSEnv.manufactoring_env import TTAEnvironment
+from HDRSEnv.manufacturing_env import TTAEnvironment
 from HDRSEnv.job import Job
 from HDRSEnv.machine import Machine
 
@@ -70,9 +70,9 @@ def test_get_observation_structure_and_values(minimal_env, monkeypatch):
     mock_machine_S2.is_failed = False
     mock_machine_S2.age_since_repair = 0.0
 
-    monkeypatch.setattr(type(env.machine_Manager), "number_of_stages", PropertyMock(return_value=2))
-    monkeypatch.setattr(type(env.machine_Manager), "max_machines_per_stage", PropertyMock(return_value=1))
-    env.machine_Manager.get_machines_by_stage = MagicMock(side_effect=lambda stage: {
+    monkeypatch.setattr(type(env.machine_manager), "number_of_stages", PropertyMock(return_value=2))
+    monkeypatch.setattr(type(env.machine_manager), "max_machines_per_stage", PropertyMock(return_value=1))
+    env.machine_manager.get_machines_by_stage = MagicMock(side_effect=lambda stage: {
         "S1": [mock_machine_S1],
         "S2": [mock_machine_S2],
     }[stage])
@@ -96,8 +96,8 @@ def test_get_observation_structure_and_values(minimal_env, monkeypatch):
     #                   + remaining_pipeline_time
     expected_n_feats = env._n_queue_feats
     assert obs["queue"].shape == (2, env.action_window, expected_n_feats)
-    assert obs["machine_rem_time"].shape == (2, env.machine_Manager.max_machines_per_stage)
-    assert obs["machine_last_product"].shape == (2, env.machine_Manager.max_machines_per_stage, n_products)
+    assert obs["machine_rem_time"].shape == (2, env.machine_manager.max_machines_per_stage)
+    assert obs["machine_last_product"].shape == (2, env.machine_manager.max_machines_per_stage, n_products)
     assert obs["global"].shape == (4,)
 
     # --- Queue feature values for filled slots ---
@@ -133,7 +133,7 @@ def test_get_action_lookup(minimal_env):
     env = minimal_env
     lookup = env.get_action_lookup()
     # Number of actions = stages * action_window + 1 NOOP (no machine dimension)
-    expected_len = env.machine_Manager.number_of_stages * env.action_window + 1
+    expected_len = env.machine_manager.number_of_stages * env.action_window + 1
     assert len(lookup) == expected_len
     assert lookup[-1] == ("NOOP", -1)
     # Check that each entry is a tuple of length 2
@@ -153,7 +153,7 @@ def test_get_available_actions(minimal_env):
     # Check that available stage actions have at least one available machine
     for stage, job_idx in available:
         if stage != "NOOP":
-            machines = env.machine_Manager.get_machines_by_stage(stage)
+            machines = env.machine_manager.get_machines_by_stage(stage)
             assert any(m.is_available() for m in machines)
 
 def test_get_action_mask(minimal_env):
@@ -207,7 +207,7 @@ def test_obs_features_no_global(base_config):
     assert 'queue' in obs
     assert 'machine_rem_time' in obs
     # queue shape: (Q, action_window, 3) — three queue features
-    Q = env.machine_Manager.number_of_stages
+    Q = env.machine_manager.number_of_stages
     assert obs['queue'].shape == (Q, env.action_window, 3)
 
 
@@ -218,7 +218,7 @@ def test_obs_features_product_id_only(base_config):
     env = TTAEnvironment(base_config)
     obs, _ = env.reset()
     assert 'global' not in obs
-    Q = env.machine_Manager.number_of_stages
+    Q = env.machine_manager.number_of_stages
     n_products = len(env.job_manager.product_ids)
     # queue shape: (Q, action_window, n_products) — one-hot product_id
     assert obs['queue'].shape == (Q, env.action_window, n_products)
@@ -230,14 +230,14 @@ def test_obs_features_no_wait_time(base_config):
     env = TTAEnvironment(base_config)
     obs, _ = env.reset()
     assert 'global' in obs
-    Q = env.machine_Manager.number_of_stages
+    Q = env.machine_manager.number_of_stages
     # queue shape: (Q, action_window, 2) — two queue features
     assert obs['queue'].shape == (Q, env.action_window, 2)
 
 
 def test_obs_features_full_matches_default(base_config):
     """Explicitly passing the default feature list yields the same obs as omitting obs_features."""
-    from HDRSEnv.manufactoring_env import _DEFAULT_OBS_FEATURES
+    from HDRSEnv.manufacturing_env import _DEFAULT_OBS_FEATURES
     env_default = TTAEnvironment(base_config)
     base_config['obs_features'] = list(_DEFAULT_OBS_FEATURES)
     env_explicit = TTAEnvironment(base_config)
@@ -285,7 +285,7 @@ def test_auto_stages_get_fifo_assigned(base_config):
         noop = env.action_space.n - 1
         _, _, terminated, truncated, _ = env.step(noop)
         for sid in [1, 2]:
-            for m in env.machine_Manager.get_machines_by_stage(f"S{sid}"):
+            for m in env.machine_manager.get_machines_by_stage(f"S{sid}"):
                 if m.is_busy:
                     total_busy += 1
         if terminated or truncated:
@@ -310,7 +310,7 @@ def test_setup_coef_cross_type_gives_negative_reward(base_config):
     obs, info = env.reset(seed=7)
 
     # Force a known cross-type situation: set last_product_type on S3 machine
-    s3_machine = env.machine_Manager.get_machines_by_stage("S3")[0]
+    s3_machine = env.machine_manager.get_machines_by_stage("S3")[0]
 
     rewards = []
     for _ in range(300):
@@ -368,18 +368,19 @@ def test_shaping_telescopes_over_observed_states(base_config):
     phi_0 = env._compute_phi()
     noop = env.max_actions
 
-    discounted, disc = 0.0, 1.0
+    discounted, disc, rewards = 0.0, 1.0, []
     for _ in range(300):
         mask = info["action_mask"]
         assign = [a for a in range(noop) if mask[a]]
         obs, reward, terminated, truncated, info = env.step(assign[-1] if assign else noop)
+        rewards.append(reward)
         discounted += disc * reward
         disc *= env.gamma_pbrs
         if terminated or truncated:
             break
 
     assert discounted == pytest.approx(disc * env._compute_phi() - phi_0, abs=1e-9)
-    assert any(r != 0.0 for r in env.rw)
+    assert any(r != 0.0 for r in rewards)
 
 
 def _make_job(env, job_id, product_id, recycle, recycle_est):
@@ -416,7 +417,7 @@ def test_machine_choice_ignores_processing_noise(base_config, tmp_path):
     for seed in range(20):
         env = TTAEnvironment(base_config, seed=seed)
         env.reset(seed=seed)
-        cross, same = env.machine_Manager.get_machines_by_stage('S1')
+        cross, same = env.machine_manager.get_machines_by_stage('S1')
         cross.last_product_type, same.last_product_type = 1, 0
         job = _make_job(env, 0, 0, [1, 0, 1, 0, 1], [1, 0, 1, 0, 1])
         env.job_manager.enqueue_job('S1', job)
@@ -432,7 +433,7 @@ def test_setup_adjusted_rank_uses_inspected_condition(base_config):
     jm = env.job_manager
     # True condition: all components reused; inspected: none reused.
     job = _make_job(env, 0, 0, [1, 1, 1, 1, 1], [0, 0, 0, 0, 0])
-    machines = env.machine_Manager.get_machines_by_stage('S1')
+    machines = env.machine_manager.get_machines_by_stage('S1')
 
     expected = (jm._setup_time_matrix[0, 0, 0]
                 + jm._base_stage_time(job, 0, use_estimate=True)[0]
@@ -498,7 +499,7 @@ def test_obs_machine_last_product_in_default_obs(base_config):
     assert 'machine_last_product' in obs
     Q = len(env._agent_stage_ids)
     n_products = len(env.job_manager.product_ids)
-    assert obs['machine_last_product'].shape == (Q, env.machine_Manager.max_machines_per_stage, n_products)
+    assert obs['machine_last_product'].shape == (Q, env.machine_manager.max_machines_per_stage, n_products)
     # At episode start no job has completed: all values must be 0.0
     assert np.all(obs['machine_last_product'] == 0.0)
 
@@ -515,10 +516,10 @@ def test_observation_busy_machine_shows_remaining_time(minimal_env, monkeypatch)
     mock_machine.is_failed = False
     mock_machine.age_since_repair = 0.0
 
-    monkeypatch.setattr(type(env.machine_Manager), "number_of_stages", PropertyMock(return_value=1))
-    monkeypatch.setattr(type(env.machine_Manager), "max_machines_per_stage", PropertyMock(return_value=1))
+    monkeypatch.setattr(type(env.machine_manager), "number_of_stages", PropertyMock(return_value=1))
+    monkeypatch.setattr(type(env.machine_manager), "max_machines_per_stage", PropertyMock(return_value=1))
     env.job_manager.get_queue = MagicMock(return_value=[])
-    env.machine_Manager.get_machines_by_stage = MagicMock(return_value=[mock_machine])
+    env.machine_manager.get_machines_by_stage = MagicMock(return_value=[mock_machine])
 
     obs = env._get_observation()
 

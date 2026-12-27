@@ -96,29 +96,6 @@ def test_update_no_job():
     assert m.is_busy is False
 
 
-def test_force_idle_when_busy():
-    m = make_machine()
-    job = Job(1, 5)
-    m.assign_job(job, current_time=0)
-    m.force_idle(current_time=3)
-    # Current job cleared and busy period logged
-    assert m.current_job is None
-    assert m.remaining_time == 0
-    assert m.start_time is None
-    assert m.is_busy is False
-    assert m.last_state_change == 3
-    assert m.busy_periods == [(0, 3, 1)]
-
-
-def test_force_idle_when_not_busy():
-    m = make_machine()
-    # force_idle when machine idle should do nothing
-    m.force_idle(current_time=5)
-    assert m.busy_periods == []
-    assert m.current_job is None
-    assert m.is_busy is False
-
-
 def test_maybe_fail_does_not_decrement_repair_time():
     # maybe_fail() must NOT touch repair_time_remaining — only update() does
     m = make_machine()

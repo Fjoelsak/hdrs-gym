@@ -43,7 +43,7 @@ import numpy as np
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO_ROOT / "src"))
 
-from HDRSEnv.manufactoring_env import TTAEnvironment
+from HDRSEnv.manufacturing_env import TTAEnvironment
 from HDRSEnv.config import config_names, load_config
 from HDRSEnv.agents.PPOAgent import PPOAgent
 from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
@@ -53,7 +53,7 @@ from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
 # Internal helpers
 # ---------------------------------------------------------------------------
 
-def _assigned_machine_info(env, srpt, stage_label, job_idx):
+def _assigned_machine_info(env, stage_label, job_idx):
     """
     Return (normalised_age, same_type) for the machine the env would assign
     (minimum setup cost), mirroring the env's auto-assignment logic.
@@ -63,11 +63,11 @@ def _assigned_machine_info(env, srpt, stage_label, job_idx):
     if job_idx >= len(queue):
         return 0.0, 0
     job = queue[job_idx]
-    machines = env.machine_Manager.get_machines_by_stage(stage_label)
+    machines = env.machine_manager.get_machines_by_stage(stage_label)
     avail = [m for m in machines if m.is_available()]
     if not avail:
         return 0.0, 0
-    best_m = min(avail, key=lambda m: srpt._setup_cost(m, job, stage_id))
+    best_m = env.job_manager.pick_machine(job, stage_id, avail)
     age = getattr(best_m, "age_since_repair", 0.0) / env.max_time
     same_type = int(
         best_m.last_product_type is None
@@ -80,7 +80,7 @@ def _max_machine_age(env, sched_stage_ids):
     """Max normalised age across all machines at the scheduling stages."""
     max_age = 0.0
     for sid in sched_stage_ids:
-        for m in env.machine_Manager.get_machines_by_stage(f"S{sid}"):
+        for m in env.machine_manager.get_machines_by_stage(f"S{sid}"):
             age = getattr(m, "age_since_repair", 0.0) / env.max_time
             if age > max_age:
                 max_age = age
@@ -153,13 +153,13 @@ def run_analysis(
 
                     # Machine features for PPO's choice
                     age_assigned, same_type_ppo = _assigned_machine_info(
-                        env, srpt, stage_label, job_idx
+                        env, stage_label, job_idx
                     )
 
                     # same_type for SetupAwareSRPT's top choice (for comparison)
                     if srpt_top is not None:
                         _, same_type_srpt = _assigned_machine_info(
-                            env, srpt, srpt_top[0], srpt_top[1]
+                            env, srpt_top[0], srpt_top[1]
                         )
                     else:
                         same_type_srpt = 0
@@ -183,7 +183,7 @@ def run_analysis(
             obs, _, terminated, truncated, _ = env.step(action)
             done = terminated or truncated
 
-        print(f"  Episode {ep + 1}/{n_episodes} done — {len(decisions)} decisions so far")
+        print(f"  Episode {ep + 1}/{n_episodes} done - {len(decisions)} decisions so far")
 
     return decisions
 
@@ -314,7 +314,7 @@ def main() -> None:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"\nAnalysing PPO decisions on config '{args.config}' over {args.episodes} episodes …")
+    print(f"\nAnalysing PPO decisions on config '{args.config}' over {args.episodes} episodes ...")
 
     decisions = run_analysis(
         config_name=args.config,

@@ -5,7 +5,7 @@ Tests for reproducibility and common random numbers across schedulers.
 import numpy as np
 
 from HDRSEnv.config import load_config
-from HDRSEnv.manufactoring_env import TTAEnvironment
+from HDRSEnv.manufacturing_env import TTAEnvironment
 
 
 def _config():
@@ -32,7 +32,7 @@ def _episode(env, policy, seed=None):
          tuple(j.proc_noise), tuple(j.rework_draw))
         for _, j in sorted(arrived.items())
     ]
-    failures = [m.failure_periods for m in env.machine_Manager.get_all_machines()]
+    failures = [m.failure_periods for m in env.machine_manager.get_all_machines()]
     return jobs, failures
 
 

@@ -1,7 +1,7 @@
 # Environment specification
 
 This document defines the decision problem that `TTAEnvironment`
-(`src/HDRSEnv/manufactoring_env.py`) exposes to a learning agent such as
+(`src/HDRSEnv/manufacturing_env.py`) exposes to a learning agent such as
 `PPOAgent`: decision epochs, observation, actions, reward and termination.
 All formulas describe the implementation; where a scenario key changes the
 behaviour, the key is named.

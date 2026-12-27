@@ -291,22 +291,3 @@ class Machine:
             return
 
         self.next_failure_time = current_time + inter_failure_time
-
-    def force_idle(self, current_time):
-        """
-        Force the machine to stop processing and record it as idle.
-
-        This is typically called at the end of a simulation to finalize tracking.
-
-        Parameters
-        ----------
-        current_time : float
-            The current simulation time.
-        """
-        if self.is_busy:
-            self.busy_periods.append((self.start_time, current_time, self.current_job.id))
-            self.current_job = None
-            self.remaining_time = 0
-            self.start_time = None
-            self.is_busy = False
-            self.last_state_change = current_time

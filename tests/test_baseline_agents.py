@@ -7,7 +7,7 @@ import pytest
 
 import HDRSEnv  # noqa: F401  (registers HDRS-v0)
 from HDRSEnv.config import load_config
-from HDRSEnv.manufactoring_env import TTAEnvironment
+from HDRSEnv.manufacturing_env import TTAEnvironment
 from HDRSEnv.agents.IteratedGreedyAgent import IteratedGreedyAgent
 from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
 from HDRSEnv.agents.SRPTAgent import SRPTAgent
@@ -70,7 +70,7 @@ def test_srpt_picks_minimum_remaining_processing_time(short_config):
     env = TTAEnvironment(short_config, seed=0)
     agent = SRPTAgent(env)
     obs, _ = env.reset(seed=0)
-    jm, n_stages = env.job_manager, env.machine_Manager.number_of_stages
+    jm, n_stages = env.job_manager, env.machine_manager.number_of_stages
     checked = 0
     for _ in range(200):
         real = [a for a in env.get_available_actions() if a[0] != "NOOP"]

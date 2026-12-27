@@ -37,7 +37,7 @@ _DEFAULT_OBS_FEATURES = [
 
 class TTAEnvironment(gym.Env):
     """
-    Gymnasium environment for a Hybrid Disassembly-Repair System (HDRS).
+    Gymnasium environment for a Hybrid Disassembly-Remanufacturing System (HDRS).
 
     Jobs arrive stochastically, are classified by quality, and routed through
     disassembly, configurable processing stages, and inspection. The agent assigns
@@ -204,18 +204,18 @@ class TTAEnvironment(gym.Env):
             seed = config.get('seed')
         job_seed, machine_seed = self._split_seed(seed)
         self.job_manager = JobManager(plant_data, config, job_seed)
-        self.machine_Manager = MachineManager(plant_data, config, self.job_manager, machine_seed)
+        self.machine_manager = MachineManager(plant_data, config, self.job_manager, machine_seed)
 
         # initialize time tracking
         self.time = 0.0
 
         self.action_window = config['action_window']
-        self.max_machines = self.machine_Manager.max_machines_per_stage
+        self.max_machines = self.machine_manager.max_machines_per_stage
 
         # --- Scheduling stage configuration ---
         # Agent controls only the listed stages (1-indexed); all others are
         # auto-assigned with FIFO each step. Default: all stages.
-        num_stages = self.machine_Manager.number_of_stages
+        num_stages = self.machine_manager.number_of_stages
         _sched = config.get('scheduling_stages', list(range(1, num_stages + 1)))
         self._agent_stage_ids = sorted(set(_sched))  # 1-indexed, e.g. [3, 4]
         self._auto_stage_ids = [i for i in range(1, num_stages + 1)
@@ -340,14 +340,11 @@ class TTAEnvironment(gym.Env):
         self.time = 0.0
         job_seed, machine_seed = self._split_seed(seed)
         self.job_manager.reset(job_seed)
-        self.machine_Manager.reset(machine_seed)
+        self.machine_manager.reset(machine_seed)
 
         self.finished_jobs_before_time_step = 0
         self.finished_jobs_after_time_step = 0
 
-        self.wtp = []
-        self.wit = []
-        self.rw = []
         # Potential of the observed state s_n, carried to the next step so the
         # shaping term compares consecutive observed states.
         self._phi_prev = self._compute_phi()
@@ -402,23 +399,23 @@ class TTAEnvironment(gym.Env):
         self.job_manager.handle_job_arrivals(self.time)
 
         # 1. Handle the occurrence of possible machine failure
-        self.machine_Manager.handle_failures(self.time, self.time_step)
+        self.machine_manager.handle_failures(self.time, self.time_step)
 
         # 2. Process disassembly if a job is assigned to the disassembly machine
-        self.machine_Manager.process_disassembly(self.time, self.time_step)
+        self.machine_manager.process_disassembly(self.time, self.time_step)
 
         # 3. Check which machines finished and push jobs forward.
-        stage_completions, stage_completed_jobs = self.machine_Manager.advance_stage_machines(self.time, self.time_step)
+        stage_completions, stage_completed_jobs = self.machine_manager.advance_stage_machines(self.time, self.time_step)
 
         # 4. Handle inspection stage for completed jobs
-        self.machine_Manager.process_inspection(self.time, self.time_step)
+        self.machine_manager.process_inspection(self.time, self.time_step)
 
         # ----------- RL Data stream ------------------ #
 
         # Auto-assign non-agent stages with FIFO: first available job → first free machine.
         for stage_id in self._auto_stage_ids:
             stage_label = f"S{stage_id}"
-            for machine in self.machine_Manager.get_machines_by_stage(stage_label):
+            for machine in self.machine_manager.get_machines_by_stage(stage_label):
                 if machine.is_available() and self.job_manager.get_queue(stage_label):
                     job = self.job_manager.pop_next_job(stage_label)
                     processing_time = self.job_manager.get_stage_time(
@@ -459,7 +456,7 @@ class TTAEnvironment(gym.Env):
                                 # Mirrors SetupAwareSRPT: penalises cross-type changeovers directly
                                 # in the rank signal so PPO learns setup-aware batching from scratch.
                                 avail_machines = [
-                                    m for m in self.machine_Manager.get_machines_by_stage(stage_label)
+                                    m for m in self.machine_manager.get_machines_by_stage(stage_label)
                                     if m.is_available()
                                 ]
                                 if self.stage_reward_sequence_horizon > 1:
@@ -502,19 +499,13 @@ class TTAEnvironment(gym.Env):
                     job.assigned_rank_norm = rank_norm
                 if job is not None:
                     stage_k = int(stage_label[1:]) - 1
-                    machines = self.machine_Manager.get_machines_by_stage(stage_label)
+                    machines = self.machine_manager.get_machines_by_stage(stage_label)
                     available_machines = [m for m in machines if m.is_available()]
 
                     if available_machines:
-                        # Auto-select: machine with minimum expected total time
-                        # (proc_time + setup_time) for this job — prefers same product type.
-                        # Uses the deterministic estimate so the choice does not depend on
-                        # processing-time noise; only the chosen machine draws a sample.
-                        def _machine_cost(m):
-                            return self.job_manager.get_stage_time_estimate(
-                                job, stage_k, last_product_type=m.last_product_type
-                            )
-                        machine = min(available_machines, key=_machine_cost)
+                        # Auto-select the machine with the least setup, so the
+                        # choice does not depend on processing-time noise.
+                        machine = self.job_manager.pick_machine(job, stage_k, available_machines)
                         processing_time = self.job_manager.get_stage_time(
                             job, stage_k, last_product_type=machine.last_product_type
                         )
@@ -523,13 +514,9 @@ class TTAEnvironment(gym.Env):
                         job_assigned = True
 
                         if self.setup_coef > 0.0:
-                            from_p = (machine.last_product_type
-                                      if machine.last_product_type is not None
-                                      else job.product_id)
-                            same_setup = self.job_manager._setup_time_matrix[
-                                job.product_id, job.product_id, stage_k]
-                            actual_setup = self.job_manager._setup_time_matrix[
-                                from_p, job.product_id, stage_k]
+                            same_setup = self.job_manager.get_setup_time(job, stage_k)
+                            actual_setup = self.job_manager.get_setup_time(
+                                job, stage_k, machine.last_product_type)
                             setup_reward = -self.setup_coef * (actual_setup - same_setup) / self.max_time
                     else:
                         # Machine became unavailable between mask computation and step.
@@ -583,8 +570,6 @@ class TTAEnvironment(gym.Env):
                   + self.shaping_coef * shaping_reward
                   + setup_reward)
 
-        self.rw.append(reward)
-
         # Termination condition: max time reached
         terminated = self.time >= self.max_time or self.job_manager.max_jobs == len(self.job_manager.get_finished_jobs())
 
@@ -629,7 +614,7 @@ class TTAEnvironment(gym.Env):
         for stage_id in self._agent_stage_ids:
             stage_label = f"S{stage_id}"
             jobs = self.job_manager.get_queue(stage_label)
-            machines = self.machine_Manager.get_machines_by_stage(stage_label)
+            machines = self.machine_manager.get_machines_by_stage(stage_label)
             has_available_machine = any(m.is_available() for m in machines)
             if has_available_machine:
                 for job_idx in range(min(len(jobs), self.action_window)):
@@ -692,12 +677,12 @@ class TTAEnvironment(gym.Env):
             Closer to 0 means machines are less loaded (or finishing up).
         """
         total = 0.0
-        num_stages = self.machine_Manager.number_of_stages
+        num_stages = self.machine_manager.number_of_stages
 
         for stage_id in range(1, num_stages + 1):
             stage_label = f"S{stage_id}"
             stage_k = stage_id - 1
-            for machine in self.machine_Manager.get_machines_by_stage(stage_label):
+            for machine in self.machine_manager.get_machines_by_stage(stage_label):
                 if machine.current_job is not None:
                     job = machine.current_job
                     # Remaining time at this stage (includes any running setup).
@@ -737,30 +722,10 @@ class TTAEnvironment(gym.Env):
             Effective remaining time used for setup-adjusted rank ordering.
         """
         jm = self.job_manager
-
-        if available_machines:
-            best_machine = min(
-                available_machines,
-                key=lambda m: jm._setup_time_matrix[
-                    m.last_product_type if m.last_product_type is not None else job.product_id,
-                    job.product_id, stage_k
-                ],
-            )
-            from_p = (best_machine.last_product_type
-                      if best_machine.last_product_type is not None
-                      else job.product_id)
-        else:
-            from_p = job.product_id  # same-type assumption: no cross-type penalty
-
-        setup = jm._setup_time_matrix[from_p, job.product_id, stage_k]
-
-        # Base proc time at current stage (deterministic estimate on the inspected
-        # condition, without setup), so the reward uses only information the agent has.
-        base_proc, _ = jm._base_stage_time(job, stage_k, use_estimate=True)
-
-        remaining = jm.get_remaining_pipeline_time(job, from_stage_k=stage_k + 1)
-
-        return setup + base_proc + remaining
+        # Without a free machine the same-type setup is assumed (no penalty).
+        from_p = (jm.pick_machine(job, stage_k, available_machines).last_product_type
+                  if available_machines else None)
+        return jm.get_effective_remaining_time(job, stage_k, from_p)
 
     def _sequence_effective_time(self, window, start_idx, stage_k, available_machines, horizon):
         """
@@ -811,21 +776,14 @@ class TTAEnvironment(gym.Env):
         n_machines = len(sim_last_type)
 
         def sim_effective_time(job):
+            best_i, from_p = None, None
             if n_machines:
                 best_i = min(
                     sim_last_type,
-                    key=lambda i: jm._setup_time_matrix[
-                        sim_last_type[i] if sim_last_type[i] is not None else job.product_id,
-                        job.product_id, stage_k
-                    ],
+                    key=lambda i: jm.get_setup_time(job, stage_k, sim_last_type[i]),
                 )
-                from_p = sim_last_type[best_i] if sim_last_type[best_i] is not None else job.product_id
-            else:
-                best_i, from_p = None, job.product_id
-            setup = jm._setup_time_matrix[from_p, job.product_id, stage_k]
-            base_proc, _ = jm._base_stage_time(job, stage_k, use_estimate=True)
-            remaining = jm.get_remaining_pipeline_time(job, from_stage_k=stage_k + 1)
-            return best_i, setup + base_proc + remaining
+                from_p = sim_last_type[best_i]
+            return best_i, jm.get_effective_remaining_time(job, stage_k, from_p)
 
         remaining_idx = [i for i in range(len(window)) if i != start_idx]
         best_i, cost = sim_effective_time(window[start_idx])
@@ -891,7 +849,7 @@ class TTAEnvironment(gym.Env):
             # correct — the env selects the min-cost machine per job, so same_type=1 iff the
             # actual assignment will be same-type.
             if 'same_type' in self._queue_feat_names:
-                machines = self.machine_Manager.get_machines_by_stage(stage_label)
+                machines = self.machine_manager.get_machines_by_stage(stage_label)
                 same_type_loaded = {
                     m.last_product_type
                     for m in machines
@@ -943,7 +901,7 @@ class TTAEnvironment(gym.Env):
                     elif fname == 'remaining_pipeline_rank':
                         feats.append(float(pipeline_ranks[i]) if pipeline_ranks is not None else 0.0)
                     elif fname == 'remaining_pipeline_time':
-                        num_stages = self.machine_Manager.number_of_stages
+                        num_stages = self.machine_manager.number_of_stages
                         remaining = sum(
                             self.job_manager.get_stage_time_estimate(job, s)
                             for s in range(stage_k + 1, num_stages)
@@ -958,11 +916,11 @@ class TTAEnvironment(gym.Env):
                 queue_obs[row_idx, i] = feats
 
         # --- Machine remaining times: (n_sched_stages, max_machines), normalised to [0,1] ---
-        max_machines = self.machine_Manager.max_machines_per_stage
+        max_machines = self.machine_manager.max_machines_per_stage
         machine_rem_time = np.zeros((n_sched_stages, max_machines), dtype=np.float32)
         for row_idx, stage_id in enumerate(self._agent_stage_ids):
             stage_label = f"S{stage_id}"
-            for i, machine in enumerate(self.machine_Manager.get_machines_by_stage(stage_label)):
+            for i, machine in enumerate(self.machine_manager.get_machines_by_stage(stage_label)):
                 machine_rem_time[row_idx, i] = min(machine.remaining_time / self.max_time, 1.0)
 
         # action_mask is always included: RLlib's ActionMaskLSTMModel reads it to enforce
@@ -980,7 +938,7 @@ class TTAEnvironment(gym.Env):
             mlp = np.zeros((n_sched_stages, max_machines, self._n_products), dtype=np.float32)
             for row_idx, stage_id in enumerate(self._agent_stage_ids):
                 stage_label = f"S{stage_id}"
-                for i, machine in enumerate(self.machine_Manager.get_machines_by_stage(stage_label)):
+                for i, machine in enumerate(self.machine_manager.get_machines_by_stage(stage_label)):
                     if machine.last_product_type is not None:
                         mlp[row_idx, i, machine.last_product_type] = 1.0
             obs["machine_last_product"] = mlp
@@ -993,7 +951,7 @@ class TTAEnvironment(gym.Env):
             mif = np.zeros((n_sched_stages, max_machines), dtype=np.float32)
             for row_idx, stage_id in enumerate(self._agent_stage_ids):
                 stage_label = f"S{stage_id}"
-                for i, machine in enumerate(self.machine_Manager.get_machines_by_stage(stage_label)):
+                for i, machine in enumerate(self.machine_manager.get_machines_by_stage(stage_label)):
                     mif[row_idx, i] = 1.0 if machine.is_failed else 0.0
             obs["machine_is_failed"] = mif
 
@@ -1005,7 +963,7 @@ class TTAEnvironment(gym.Env):
             ma = np.zeros((n_sched_stages, max_machines), dtype=np.float32)
             for row_idx, stage_id in enumerate(self._agent_stage_ids):
                 stage_label = f"S{stage_id}"
-                for i, machine in enumerate(self.machine_Manager.get_machines_by_stage(stage_label)):
+                for i, machine in enumerate(self.machine_manager.get_machines_by_stage(stage_label)):
                     ma[row_idx, i] = min(machine.age_since_repair / self.max_time, 1.0)
             obs["machine_age"] = ma
 
@@ -1028,10 +986,10 @@ class TTAEnvironment(gym.Env):
         # [time/MAX_TIME, jobs_in_system/max_jobs, finished/max_jobs, failed/total_machines]
         # jobs_in_system gives the agent a real-time congestion signal.
         if self._include_global:
-            num_stages = self.machine_Manager.number_of_stages
+            num_stages = self.machine_manager.number_of_stages
             stage_machines = [
                 m for sid in range(1, num_stages + 1)
-                for m in self.machine_Manager.get_machines_by_stage(f"S{sid}")
+                for m in self.machine_manager.get_machines_by_stage(f"S{sid}")
             ]
             n_failed = sum(1 for m in stage_machines if m.is_failed)
             total_stage = max(len(stage_machines), 1)
@@ -1073,7 +1031,7 @@ class TTAEnvironment(gym.Env):
             return colormap(job_id % 20)
 
         # gather machine labels
-        machine_labels = self.machine_Manager.get_all_machine_labels()
+        machine_labels = self.machine_manager.get_all_machine_labels()
 
         machine_ypos = {label: idx * (machine_height + gap) for idx, label in enumerate(machine_labels)}
         arrival_y = machine_ypos["DA"] - (machine_height + gap)
@@ -1101,7 +1059,7 @@ class TTAEnvironment(gym.Env):
                 self._plot_job_stages(ax, job.id, job.stages, color, machine_ypos, machine_height)
 
         # 3) Plot running jobs on machines
-        for stage_label, machines in self.machine_Manager.get_all_machines_grouped_by_stage().items():
+        for stage_label, machines in self.machine_manager.get_all_machines_grouped_by_stage().items():
             for machine_idx, machine in enumerate(machines):
                 if not machine.is_busy or not machine.current_job:
                     continue
@@ -1145,7 +1103,7 @@ class TTAEnvironment(gym.Env):
                 )
 
         # 4) Plot machine failures
-        for stage_label, machines in self.machine_Manager.get_all_machines_grouped_by_stage().items():
+        for stage_label, machines in self.machine_manager.get_all_machines_grouped_by_stage().items():
             for machine in machines:
                 ypos = machine_ypos.get(machine.label, None)
                 if ypos is None:

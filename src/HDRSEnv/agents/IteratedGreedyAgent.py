@@ -153,7 +153,7 @@ class IteratedGreedyAgent(BaseAgent):
         for stage_id in self.env._agent_stage_ids:
             label = f"S{stage_id}"
             for m_idx, machine in enumerate(
-                self.env.machine_Manager.get_machines_by_stage(label)
+                self.env.machine_manager.get_machines_by_stage(label)
             ):
                 last_type[(label, m_idx)] = machine.last_product_type
 
@@ -170,23 +170,20 @@ class IteratedGreedyAgent(BaseAgent):
                 return np.inf
             job = queue[job_idx]
 
-            machines = self.env.machine_Manager.get_machines_by_stage(stage_label)
+            machines = self.env.machine_manager.get_machines_by_stage(stage_label)
             idxs = [i for i, m in enumerate(machines) if m.is_available()]
             if not idxs:
                 return np.inf
 
             # Mirror the environment's machine choice: minimum setup cost.
+            jm = self.env.job_manager
             m_idx = min(
                 idxs,
-                key=lambda i: self._setup_from(last_type[(stage_label, i)], job, stage_id),
+                key=lambda i: jm.get_setup_time(job, stage_id, last_type[(stage_label, i)]),
             )
-            setup = self._setup_from(last_type[(stage_label, m_idx)], job, stage_id)
-            base = self._base_proc_time(job, stage_id)
-            remaining = self.env.job_manager.get_remaining_pipeline_time(
-                job, from_stage_k=stage_id + 1
-            )
+            cost = jm.get_effective_remaining_time(job, stage_id, last_type[(stage_label, m_idx)])
 
-            total += setup + base + remaining
+            total += cost
             last_type[(stage_label, m_idx)] = job.product_id
 
         return total
@@ -194,32 +191,3 @@ class IteratedGreedyAgent(BaseAgent):
     def _greedy_key(self, action):
         """SetupAwareSRPT ranking, used to seed the search."""
         return (self._sequence_cost([action]), action[1])
-
-    # ------------------------------------------------------------------
-    # Cost helpers (shared semantics with SetupAwareSRPTAgent)
-    # ------------------------------------------------------------------
-
-    def _setup_from(self, from_product, job, stage_id):
-        """Sequence-dependent setup cost for a given predecessor product type."""
-        from_p = from_product if from_product is not None else job.product_id
-        return self.env.job_manager._setup_time_matrix[from_p, job.product_id, stage_id]
-
-    def _base_proc_time(self, job, stage_id):
-        """Base processing time at stage_id, excluding setup."""
-        jm = self.env.job_manager
-        proc_time_new = job.cfg["proc_time_new"]
-        proc_time_recycled = job.cfg["proc_time_recycled"]
-        stage_recov_prob = np.array(
-            jm._stage_recovery_prob(np.arange(1, jm.N + 1), stage_id)
-        )
-        # Plan on the inspected condition, matching what the environment exposes
-        # to the learned policy. Reading job.recycle_prob here would give the
-        # heuristic information no scheduler can have when inspection_error > 0.
-        recycle = getattr(job, "recycle_prob_est", None)
-        if not isinstance(recycle, np.ndarray):
-            recycle = job.recycle_prob
-        new_part = 1 - recycle
-
-        raw = np.sum(new_part * proc_time_new[stage_id])
-        rec = np.sum(recycle * stage_recov_prob * proc_time_recycled[stage_id])
-        return raw + rec

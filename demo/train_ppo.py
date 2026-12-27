@@ -104,7 +104,7 @@ def parse_args():
     )
     parser.add_argument(
         "--num-epochs", type=int, default=None,
-        help="SGD passes per training batch. More epochs → more policy drift. Default: PPOAgent default (6).",
+        help="SGD passes per training batch. More epochs -> more policy drift. Default: PPOAgent default (6).",
     )
     parser.add_argument(
         "--kl-target", type=float, default=None,

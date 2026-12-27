@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from HDRSEnv.config import load_config
-from HDRSEnv.manufactoring_env import TTAEnvironment
+from HDRSEnv.manufacturing_env import TTAEnvironment
 
 
 def _arrivals(rate, horizon, max_jobs=10**6, seed=0):

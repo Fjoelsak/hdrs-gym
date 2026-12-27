@@ -13,7 +13,7 @@
 
 ## About
 
-HDRS-Gym simulates a remanufacturing plant in which returned end-of-life
+HDRS-Gym (hybrid disassembly-remanufacturing system) simulates a plant in which returned end-of-life
 products are disassembled, their components assessed for reuse, and routed
 through a sequence of processing stages with sequence-dependent setup times
 before final inspection. Stochastic arrivals, uncertain component condition,
@@ -44,15 +44,13 @@ pip install -e ".[dev]"      # environment and non-learned baselines only, no Ra
 
 Python 3.10 to 3.12 is supported (numpy 1.26 and ray 2.40 have no packages for
 newer versions). Install in editable mode from the clone: the scenario files in
-`configs/` are read from the repository root. `requirements.txt` (with
-Ray/Torch) and `requirements-dev.txt` (without) constrain the dependencies to
-the tested release series.
+`configs/` are read from the repository root.
 
 ## Quickstart
 
 ```python
 from HDRSEnv.config import load_config
-from HDRSEnv.manufactoring_env import TTAEnvironment
+from HDRSEnv.manufacturing_env import TTAEnvironment
 from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
 
 config = load_config("smartphone_medium_load")
@@ -85,7 +83,7 @@ env = gym.make("HDRS-v0", config=load_config("smartphone_medium_load"))
 
 ## Environment
 
-`TTAEnvironment` (`src/HDRSEnv/manufactoring_env.py`) models a plant with a
+`TTAEnvironment` (`src/HDRSEnv/manufacturing_env.py`) models a plant with a
 disassembly/quality-assessment stage, a configurable number of sequential
 processing stages, and a final inspection stage. Disassembly and inspection
 are handled automatically; the agent controls job assignment at the

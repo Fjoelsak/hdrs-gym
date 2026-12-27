@@ -86,8 +86,10 @@ class JobManager:
 
         # Precompute the stage recovery effort matrix: shape (N, Q).
         # _stage_recov_matrix[j-1, k] = exp(-1/Q + exp(-j*k)) for j=1..N, k=0..Q-1.
-        # These are processing-time multipliers, not probabilities -- see
-        # _stage_recovery_prob() for why they exceed 1 at the first stage.
+        # These are processing-time multipliers for recycled components, not
+        # probabilities: at the first stage they are exp(1 - 1/Q) (2.12 for Q=4)
+        # because recovered parts need cleaning and assessment, afterwards about
+        # 0.78-1.13, decaying with component index and stage.
         # Avoids recreating np.arange and recomputing exp() on every get_stage_time call.
         j = np.arange(1, self.N + 1)
         self._stage_recov_matrix = np.stack([
@@ -285,6 +287,47 @@ class JobManager:
         flip = self.rng.binomial(1, self.inspection_error, self.N)
         return np.abs(true_recycle_prob - flip)
 
+    def get_setup_time(self, job, k, last_product_type=None):
+        """
+        Return the sequence-dependent setup time of ``job`` at stage k.
+
+        Parameters
+        ----------
+        job : Job
+            The job to be processed.
+        k : int
+            The 0-based stage index.
+        last_product_type : int or None
+            Product type last processed on the machine. None (cold start) counts
+            as the job's own type.
+
+        Returns
+        -------
+        float
+            Setup time.
+        """
+        from_p = last_product_type if last_product_type is not None else job.product_id
+        return self._setup_time_matrix[from_p, job.product_id, k]
+
+    def pick_machine(self, job, k, machines):
+        """
+        Return the machine of ``machines`` that needs the least setup for ``job``.
+
+        This is the environment's machine choice; the first one wins a tie.
+        """
+        return min(machines, key=lambda m: self.get_setup_time(job, k, m.last_product_type))
+
+    def get_effective_remaining_time(self, job, k, last_product_type=None):
+        """
+        Estimated time until ``job`` leaves the last stage if started now at stage k.
+
+        Setup after ``last_product_type`` plus the processing time at stage k and
+        the estimated time of all downstream stages. This is the SetupAwareSRPT
+        criterion, also used by iterated greedy and the setup-adjusted rank reward.
+        """
+        base_proc, setup = self._base_stage_time(job, k, last_product_type, use_estimate=True)
+        return setup + base_proc + self.get_remaining_pipeline_time(job, from_stage_k=k + 1)
+
     def _base_stage_time(self, job, k, last_product_type=None, use_estimate=False):
         """
         Compute the deterministic (expected) processing time for a job at stage k.
@@ -311,10 +354,8 @@ class JobManager:
         """
         proc_time_new      = job.cfg["proc_time_new"]
         proc_time_recycled = job.cfg["proc_time_recycled"]
-        stage_recov_prob   = np.array(self._stage_recovery_prob(np.arange(1, self.N + 1), k))
-
-        from_p = last_product_type if last_product_type is not None else job.product_id
-        setup = self._setup_time_matrix[from_p, job.product_id, k]
+        stage_recov_factor = self._stage_recov_matrix[:, k]
+        setup = self.get_setup_time(job, k, last_product_type)
 
         # Scheduling decisions are made on the inspection's verdict; the realised
         # processing time follows the true component condition. The two coincide
@@ -327,7 +368,7 @@ class JobManager:
         new_part = 1 - recycle
 
         raw = np.sum(new_part * proc_time_new[k])
-        rec = np.sum(recycle * stage_recov_prob * proc_time_recycled[k])
+        rec = np.sum(recycle * stage_recov_factor * proc_time_recycled[k])
         return raw + rec, setup
 
     def get_stage_time(self, job, k, last_product_type=None):
@@ -421,32 +462,6 @@ class JobManager:
             Sum of estimated processing times for stages ``from_stage_k`` through ``Q-1``.
         """
         return sum(self.get_stage_time_estimate(job, k) for k in range(from_stage_k, self.Q))
-
-    def _stage_recovery_prob(self, j, k):
-        """
-        Returns the precomputed recovery effort factors for all N components at stage k.
-
-        Despite the historical name, these are multipliers on recycled-component
-        processing time, not probabilities: they are not bounded by 1. At the first
-        stage (k=0) the factor is exp(1 - 1/Q) for every component -- 2.12 for Q=4 --
-        because incoming recovered parts of unknown condition need cleaning,
-        decontamination and assessment. From k=1 onwards it falls to roughly 0.78-1.13
-        and decays with both component index and stage, as downstream work becomes more
-        targeted.
-
-        Parameters
-        ----------
-        j : ndarray
-            Array of component indices (ignored; kept for API compatibility).
-        k : int
-            Stage index.
-
-        Returns
-        -------
-        ndarray
-            Recovery effort factor per component at stage k, shape (N,).
-        """
-        return self._stage_recov_matrix[:, k]
 
     def get_inspection_time(self, job):
         """
@@ -647,42 +662,6 @@ class JobManager:
         if not lead_times:
             return 0.0
         return sum(lead_times) / len(lead_times)
-
-    def calc_windowed_throughput(self, current_time, time_step, window_steps=10):
-        """
-        Calculate throughput (jobs completed per unit time) over a given step window.
-
-        Parameters
-        ----------
-        current_time : float
-            Current simulation time.
-        time_step : float
-            Duration of one simulation step.
-        window_steps : int, optional
-            Number of time steps in the sliding window.
-
-        Returns
-        -------
-        float
-            Jobs completed per unit time in the given window.
-        """
-        if not self.get_process_log():
-            return 0.0
-
-        window_duration = window_steps * time_step
-        window_start_time = max(0.0, current_time - window_duration)
-        completed_in_window = 0
-
-        for (_, _, _, _, stages) in self.get_process_log():
-            if not stages:
-                continue
-            last_stage_start, last_stage_duration = stages[-1][1], stages[-1][2]
-            completion_time = last_stage_start + last_stage_duration
-
-            if window_start_time <= completion_time <= current_time:
-                completed_in_window += 1
-
-        return completed_in_window / window_duration
 
     def get_process_log(self):
         """

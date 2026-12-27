@@ -7,7 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from HDRSEnv.config import load_config  # noqa: E402
-from HDRSEnv.manufactoring_env import TTAEnvironment  # noqa: E402
+from HDRSEnv.manufacturing_env import TTAEnvironment  # noqa: E402
 from HDRSEnv.agents.GreedyFIFOAgent import GreedyFIFOAgent  # noqa: E402
 
 SCENARIO = Path(__file__).resolve().parent.parent / "examples" / "powertools" / "scenario_powertools.json"

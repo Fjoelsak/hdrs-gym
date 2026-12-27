@@ -16,7 +16,7 @@ metrics that are invisible to per-decision analysis:
 
 All assignments and machines refer to the agent-controlled stages.
 
-All metrics are computed per episode; the script prints mean ± std across seeds
+All metrics are computed per episode; the script prints mean +- std across seeds
 and saves per-episode rows to <out_dir>/episode_strategy.csv.
 
 Usage
@@ -39,7 +39,7 @@ import numpy as np
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO_ROOT / "src"))
 
-from HDRSEnv.manufactoring_env import TTAEnvironment
+from HDRSEnv.manufacturing_env import TTAEnvironment
 from HDRSEnv.config import config_names, load_config
 from HDRSEnv.agents.PPOAgent import PPOAgent
 from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
@@ -66,7 +66,7 @@ class StrategyTracker:
     def observe(self, env):
         """Call after every env.step(): record repairs and new assignments."""
         for sid in env._agent_stage_ids:
-            for m in env.machine_Manager.get_machines_by_stage(f"S{sid}"):
+            for m in env.machine_manager.get_machines_by_stage(f"S{sid}"):
                 if m.is_failed:
                     self._failed.add(m.label)
                     self._repaired_at.pop(m.label, None)
@@ -207,7 +207,7 @@ def _print_summary(rows: list[dict]) -> None:
     labels = {"ppo": "PPO", "srpt_setup": "SetupAwareSRPT"}
 
     print(f"\n{'=' * 70}")
-    print(f"  {'Metric':<28} {'PPO':>14}  {'SetupAwareSRPT':>16}  {'Δ (PPO−SRPT)':>14}")
+    print(f"  {'Metric':<28} {'PPO':>14}  {'SetupAwareSRPT':>16}  {'Delta (PPO-SRPT)':>14}")
     print(f"  {'-' * 68}")
 
     for m in METRICS:
@@ -219,8 +219,8 @@ def _print_summary(rows: list[dict]) -> None:
         mu_srpt, sd_srpt = vals["srpt_setup"]
         delta = mu_ppo - mu_srpt
         print(
-            f"  {m:<28} {mu_ppo:>7.3f} ±{sd_ppo:>5.3f}  "
-            f"{mu_srpt:>9.3f} ±{sd_srpt:>5.3f}  "
+            f"  {m:<28} {mu_ppo:>7.3f} +-{sd_ppo:>5.3f}  "
+            f"{mu_srpt:>9.3f} +-{sd_srpt:>5.3f}  "
             f"{delta:>+14.3f}"
         )
 
@@ -253,7 +253,7 @@ def main() -> None:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"\nEpisode-level strategy comparison over {args.episodes} episodes …\n")
+    print(f"\nEpisode-level strategy comparison over {args.episodes} episodes ...\n")
 
     rows = run_comparison(
         config_name=args.config,
