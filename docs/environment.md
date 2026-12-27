@@ -254,9 +254,8 @@ add-on to $\alpha$ and defines no objective on its own.
 
 | Scenarios | Reward |
 |---|---|
-| `smartphone_medium_load`, `smartphone_failures_*`, `automotive_medium_load` | $\eta = 5$, rank-weighted, setup-adjusted, paid at assignment; all other terms 0 |
+| all except `smartphone_seqreward` | $\eta = 5$, rank-weighted, setup-adjusted, paid at assignment; all other terms 0 |
 | `smartphone_seqreward` | as above with $H = 3$ |
-| `smartphone_low_load`, `smartphone_high_load` | $\alpha = 1$, $\lambda = 1$, $\kappa = 240$ |
 
 ## Termination
 

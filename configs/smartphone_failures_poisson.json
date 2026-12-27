@@ -1,7 +1,8 @@
 {
-  "_description": "Smartphone plant at medium load (0.18 arrivals/min, 600 jobs, deterministic processing times) with memoryless machine failures.",
+  "_description": "Smartphone plant at medium load (0.18 arrivals/min, 10 % processing-time noise) with memoryless machine failures.",
   "_scenario": "Each machine fails with probability 0.002 per minute (about 7 failures per machine per episode) and is repaired after a normally distributed time. With two machines per bottleneck, the other machine keeps running while one is down.",
   "_parameter_notes": {
+    "proc_time_cv": "0.1 -- coefficient of variation of lognormal processing-time noise; observations and rankings use the expected value.",
     "failure_prob": "0.002 per machine and time step (1 min).",
     "repair_time_mu": "50.0 min mean repair time.",
     "repair_time_sig": "10.0 min standard deviation of the repair time.",
@@ -17,7 +18,7 @@
   },
   "arrival_rate":     0.18,
   "failure_prob":     0.002,
-  "max_jobs":         600,
+  "max_jobs":         1000,
   "product_weights":  [0.45, 0.35, 0.20],
   "quality_mu":       0,
   "quality_std":      1,
@@ -42,5 +43,6 @@
   "repair_time_sig":  10.0,
   "TIME_STEP":        1.0,
   "MAX_TIME":         3600,
-  "plant_config_file": "HDRSEnv/data/plant_setup.json"
+  "plant_config_file": "HDRSEnv/data/plant_setup.json",
+  "proc_time_cv":     0.1
 }

@@ -92,7 +92,9 @@ are handled automatically; the agent controls job assignment at the
 processing stages listed in `scheduling_stages` of the scenario file (default:
 all stages). The included scenarios let the agent control the bottleneck
 stages; the other stages are dispatched by FIFO instead of adding
-uninformative decisions to the action space.
+uninformative decisions to the action space. In the medium- and high-load
+scenarios disassembly, a single machine that the agent does not control, is
+overloaded as well.
 
 **Action space**: `Discrete(|controlled stages| × action_window + 1)`. The
 agent picks a `(stage, job)` pair from a sliding window of the oldest queued
@@ -114,8 +116,8 @@ masking and machine choice, every reward term, termination, and how
 [docs/environment.md](docs/environment.md).
 
 **Reward**: a weighted sum of terms, each switched on by a non-zero weight in
-the scenario file; see [Reward configuration](#reward-configuration). Most
-scenarios use a dense, rank-based reward paid at each assignment.
+the scenario file; see [Reward configuration](#reward-configuration). The
+included scenarios use a dense, rank-based reward paid at each assignment.
 
 **Episode termination**: `time >= MAX_TIME` or `finished_jobs == max_jobs`.
 
@@ -150,9 +152,6 @@ Examples from `configs/`:
 - `smartphone_medium_load`: dense rank reward at assignment
   (`stage_reward = 5`, rank-weighted, setup-adjusted), all other terms off.
 - `smartphone_seqreward`: as above with `stage_reward_sequence_horizon = 3`.
-- `smartphone_low_load`, `smartphone_high_load`: sparse completion reward
-  (`alpha = 1`) with shaping (`shaping_coef = 1`) and a changeover penalty
-  (`setup_coef = 240`).
 
 ## Agents
 
@@ -168,13 +167,14 @@ Examples from `configs/`:
 
 ## Configurations
 
-Pre-defined scenarios live as JSON files in `configs/`:
+Pre-defined scenarios live as JSON files in `configs/`. All smartphone
+scenarios differ from `smartphone_medium_load` only in the factor named below:
 
 | Config | Case study | Notes |
 |---|---|---|
-| `smartphone_low_load` | Smartphone | Below-capacity load |
-| `smartphone_medium_load` | Smartphone | Main scenario, no failures |
-| `smartphone_high_load` | Smartphone | Above-capacity load |
+| `smartphone_low_load` | Smartphone | 0.05 arrivals/min, below capacity |
+| `smartphone_medium_load` | Smartphone | Main scenario: 0.18 arrivals/min, above capacity, no failures |
+| `smartphone_high_load` | Smartphone | 0.22 arrivals/min, further above capacity |
 | `smartphone_failures_poisson` | Smartphone | Memoryless machine failures |
 | `smartphone_failures_weibull` | Smartphone | Weibull wear-out failures |
 | `smartphone_failures_weibull_severe` | Smartphone | Weibull wear-out, higher failure rate |

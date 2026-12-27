@@ -6,7 +6,7 @@
   },
   "arrival_rate": 0.18,
   "failure_prob": 0.0,
-  "max_jobs": 600,
+  "max_jobs": 1000,
   "product_weights": [
     0.45,
     0.35,
