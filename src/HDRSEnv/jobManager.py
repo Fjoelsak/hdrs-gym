@@ -148,7 +148,7 @@ class JobManager:
         if seed is not None:
             self.rng = np.random.default_rng(seed)
         self.time = 0.0
-        self.next_arrival = self._sample_next_arrival()
+        self.next_arrival = self._sample_next_arrival(0.0)
         self.next_job_id = 0
         self.job_queue = []
         self._finished_jobs = []
@@ -161,20 +161,29 @@ class JobManager:
             **{f"S{q + 1}": [] for q in range(self.Q)}
         }
 
-    def _sample_next_arrival(self):
+    def _sample_next_arrival(self, previous):
         """
-        Samples the next job arrival time using a Poisson process.
+        Samples the next job arrival time of the Poisson process.
+
+        Parameters
+        ----------
+        previous : float
+            Timestamp of the preceding arrival (0 at episode start).
 
         Returns
         -------
         float
             Timestamp for the next job arrival.
         """
-        return self.time + self.rng.exponential(1.0 / self.arrival_rate)
+        return previous + self.rng.exponential(1.0 / self.arrival_rate)
 
     def handle_job_arrivals(self, time):
         """
         Handles job arrivals up to the given simulation time.
+
+        Every arrival due since the last call is released, none after
+        ``max_jobs``. Jobs keep their exact arrival time and can be processed
+        from the current step on.
 
         Parameters
         ----------
@@ -185,7 +194,7 @@ class JobManager:
         while self.time >= self.next_arrival and self.next_job_id < self.max_jobs:
             m = self.rng.choice(self.product_ids, p=self._product_weights)
             sd = self.rng.normal(loc=self.quality_mu, scale=self.quality_std)
-            job = Job(self.next_job_id, m, sd, self.time, self.product_configs[m],
+            job = Job(self.next_job_id, m, sd, self.next_arrival, self.product_configs[m],
                       self.quality_mu, self.quality_std)
             self.next_job_id += 1
             self.draw_operation_randomness(job)
@@ -213,7 +222,7 @@ class JobManager:
                 self.job_queue.append(job)
                 self._queues["DA"].append(job)
 
-            self.next_arrival = self._sample_next_arrival()
+            self.next_arrival = self._sample_next_arrival(self.next_arrival)
 
     def draw_operation_randomness(self, job):
         """

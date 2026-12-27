@@ -29,7 +29,8 @@ the inspected value, which differs from $r_{ij}$ with probability
 
 ## Plant dynamics in brief
 
-An arriving product (Poisson process, rate `arrival_rate`) has a quality score
+An arriving product (Poisson process, rate `arrival_rate`, at most `max_jobs`
+per episode) has a quality score
 $z_i \sim \mathcal{N}(\mu_z, \sigma_z)$. If $z_i > \mu_z + 2\sigma_z$ it
 bypasses the plant and counts as finished; if $z_i < \mu_z - 2\sigma_z$ it is
 scrapped (all components new, $r_{ij}=0$) and enters stage 1 directly;
