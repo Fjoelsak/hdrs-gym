@@ -1,5 +1,5 @@
 {
-  "_description": "Smartphone plant at medium load (0.18 arrivals/min, 10 % processing-time noise) with frequent Weibull wear-out failures (beta = 3.0, eta = 500 min).",
+  "_description": "Smartphone plant at medium load (0.06 arrivals/min, 10 % processing-time noise) with frequent Weibull wear-out failures (beta = 3.0, eta = 500 min).",
   "_scenario": "As smartphone_failures_weibull with half the scale parameter: mean time between failures eta * Gamma(4/3) = 447 min, about 7-8 failures per machine per episode.",
   "_parameter_notes": {
     "proc_time_cv": "0.1 -- coefficient of variation of lognormal processing-time noise; observations and rankings use the expected value.",
@@ -18,7 +18,7 @@
     "wait_coef": "0.0 -- off.",
     "same_type": "Queue feature: 1 if an available machine at the stage is already set up for the job's product type, else 0."
   },
-  "arrival_rate":     0.18,
+  "arrival_rate":     0.06,
   "failure_prob":     0.0,
   "weibull_beta":     3.0,
   "weibull_eta":      500.0,

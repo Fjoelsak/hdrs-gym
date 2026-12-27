@@ -1,5 +1,5 @@
 {
-  "_description": "Smartphone plant at medium load (0.18 arrivals/min, 10 % processing-time noise) with memoryless machine failures.",
+  "_description": "Smartphone plant at medium load (0.06 arrivals/min, 10 % processing-time noise) with memoryless machine failures.",
   "_scenario": "Each machine fails with probability 0.002 per minute (about 7 failures per machine per episode) and is repaired after a normally distributed time. With two machines per bottleneck, the other machine keeps running while one is down.",
   "_parameter_notes": {
     "proc_time_cv": "0.1 -- coefficient of variation of lognormal processing-time noise; observations and rankings use the expected value.",
@@ -16,7 +16,7 @@
     "wait_coef": "0.0 -- off.",
     "same_type": "Queue feature: 1 if an available machine at the stage is already set up for the job's product type, else 0."
   },
-  "arrival_rate":     0.18,
+  "arrival_rate":     0.06,
   "failure_prob":     0.002,
   "max_jobs":         1000,
   "product_weights":  [0.45, 0.35, 0.20],

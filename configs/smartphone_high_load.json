@@ -1,5 +1,5 @@
 {
-  "_description": "Smartphone plant at high load: 0.22 arrivals/min, far above the capacity of the plant, no machine failures, 10 % processing-time noise.",
+  "_description": "Smartphone plant at high load: 0.08 arrivals/min, well above the capacity of the plant, no machine failures, 10 % processing-time noise.",
   "_scenario": "Same as smartphone_medium_load with more arrivals; only arrival_rate differs.",
   "_parameter_notes": {
     "product_weights": "[0.45, 0.35, 0.20]: Budget (fast at S3, slow at S4), Mid-range, Premium (slow at S3, fast at S4).",
@@ -14,7 +14,7 @@
     "same_type": "Queue feature: 1 if an available machine at the stage is already set up for the job's product type, else 0.",
     "proc_time_cv": "0.1 -- coefficient of variation of lognormal processing-time noise; observations and rankings use the expected value."
   },
-  "arrival_rate":     0.22,
+  "arrival_rate":     0.08,
   "failure_prob":     0.0,
   "max_jobs":         1000,
   "product_weights":  [0.45, 0.35, 0.20],

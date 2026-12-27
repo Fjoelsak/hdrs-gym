@@ -15,9 +15,11 @@ from HDRSEnv.agents.SRPTAgent import SRPTAgent
 
 @pytest.fixture
 def short_config():
-    """Medium-load smartphone scenario, cut to 300 minutes to keep tests fast."""
+    """Smartphone plant, cut to 300 minutes to keep tests fast. Arrivals are
+    set far above capacity so that the agents have jobs to choose from."""
     cfg = load_config("smartphone_medium_load")
     cfg["MAX_TIME"] = 300
+    cfg["arrival_rate"] = 0.2
     return cfg
 
 

@@ -92,9 +92,7 @@ are handled automatically; the agent controls job assignment at the
 processing stages listed in `scheduling_stages` of the scenario file (default:
 all stages). The included scenarios let the agent control the bottleneck
 stages; the other stages are dispatched by FIFO instead of adding
-uninformative decisions to the action space. In the medium- and high-load
-scenarios disassembly, a single machine that the agent does not control, is
-overloaded as well.
+uninformative decisions to the action space.
 
 **Action space**: `Discrete(|controlled stages| × action_window + 1)`. The
 agent picks a `(stage, job)` pair from a sliding window of the oldest queued
@@ -172,9 +170,9 @@ scenarios differ from `smartphone_medium_load` only in the factor named below:
 
 | Config | Case study | Notes |
 |---|---|---|
-| `smartphone_low_load` | Smartphone | 0.05 arrivals/min, below capacity |
-| `smartphone_medium_load` | Smartphone | Main scenario: 0.18 arrivals/min, above capacity, no failures |
-| `smartphone_high_load` | Smartphone | 0.22 arrivals/min, further above capacity |
+| `smartphone_low_load` | Smartphone | 0.04 arrivals/min, below capacity |
+| `smartphone_medium_load` | Smartphone | Main scenario: 0.06 arrivals/min, slightly above capacity, no failures |
+| `smartphone_high_load` | Smartphone | 0.08 arrivals/min, well above capacity |
 | `smartphone_failures_poisson` | Smartphone | Memoryless machine failures |
 | `smartphone_failures_weibull` | Smartphone | Weibull wear-out failures |
 | `smartphone_failures_weibull_severe` | Smartphone | Weibull wear-out, higher failure rate |
