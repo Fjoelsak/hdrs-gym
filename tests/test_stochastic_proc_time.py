@@ -4,7 +4,7 @@ Tests for stochastic processing times (proc_time_cv / lognormal sampling).
 Verifies that:
 - get_stage_time_estimate() always returns the deterministic value
 - get_stage_time() with proc_time_cv=0 equals get_stage_time_estimate()
-- get_stage_time() with proc_time_cv>0 produces variance around the expected value
+- get_stage_time() with proc_time_cv>0 varies between jobs around the expected value
 - The lognormal mean converges to the deterministic value
 """
 
@@ -54,6 +54,15 @@ def _make_normal_job(plant_data, product_id=0, seed=42):
     return job
 
 
+def _sample_stage_times(jm, job, k, n):
+    """Realised stage times of ``job`` over ``n`` independent noise draws."""
+    samples = []
+    for _ in range(n):
+        jm.draw_operation_randomness(job)
+        samples.append(jm.get_stage_time(job, k))
+    return samples
+
+
 def test_estimate_equals_deterministic(plant_data, base_config):
     """get_stage_time_estimate returns the same value regardless of proc_time_cv."""
     config_det = {**base_config, 'proc_time_cv': 0.0}
@@ -81,13 +90,13 @@ def test_deterministic_when_cv_zero(plant_data, base_config):
 
 
 def test_stochastic_produces_variance(plant_data, base_config):
-    """get_stage_time with cv>0 produces different values across calls."""
+    """get_stage_time with cv>0 produces different values across noise draws."""
     config = {**base_config, 'proc_time_cv': 0.2}
     jm = JobManager(plant_data, config, seed=1)
     job = _make_normal_job(plant_data)
 
     stage_k = 0
-    samples = [jm.get_stage_time(job, stage_k) for _ in range(100)]
+    samples = _sample_stage_times(jm, job, stage_k, 100)
     assert np.std(samples) > 0, "Stochastic processing times should have non-zero variance"
 
 
@@ -103,7 +112,7 @@ def test_stochastic_mean_converges(plant_data, base_config):
     base_expected, setup = jm._base_stage_time(job, stage_k)
 
     n_samples = 5000
-    samples = [jm.get_stage_time(job, stage_k) for _ in range(n_samples)]
+    samples = _sample_stage_times(jm, job, stage_k, n_samples)
     sample_mean_base = np.mean(samples) - setup
 
     # Allow 5% relative tolerance for convergence
@@ -120,7 +129,7 @@ def test_stochastic_always_positive(plant_data, base_config):
     job = _make_normal_job(plant_data)
 
     for k in range(plant_data["Q"]):
-        samples = [jm.get_stage_time(job, k) for _ in range(200)]
+        samples = _sample_stage_times(jm, job, k, 200)
         assert all(s > 0 for s in samples), "All processing times must be positive"
 
 

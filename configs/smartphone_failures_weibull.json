@@ -1,7 +1,8 @@
 {
-  "_description": "Smartphone plant at medium load (0.18 arrivals/min, 600 jobs, deterministic processing times) with Weibull wear-out failures (beta = 3.0, eta = 1000 min).",
+  "_description": "Smartphone plant at medium load (0.06 arrivals/min, 10 % processing-time noise) with Weibull wear-out failures (beta = 3.0, eta = 1000 min).",
   "_scenario": "The failure rate rises with the time since the last repair, which is part of the observation. Mean time between failures eta * Gamma(4/3) = 893 min, about 3-4 failures per machine per episode.",
   "_parameter_notes": {
+    "proc_time_cv": "0.1 -- coefficient of variation of lognormal processing-time noise; observations and rankings use the expected value.",
     "failure_prob": "0.0 -- memoryless failures off; the Weibull model is active.",
     "weibull_beta": "3.0 -- shape parameter (beta > 1: wear-out).",
     "weibull_eta": "1000.0 min -- scale parameter.",
@@ -17,11 +18,11 @@
     "wait_coef": "0.0 -- off.",
     "same_type": "Queue feature: 1 if an available machine at the stage is already set up for the job's product type, else 0."
   },
-  "arrival_rate":     0.18,
+  "arrival_rate":     0.06,
   "failure_prob":     0.0,
   "weibull_beta":     3.0,
   "weibull_eta":      1000.0,
-  "max_jobs":         600,
+  "max_jobs":         1000,
   "product_weights":  [0.45, 0.35, 0.20],
   "quality_mu":       0,
   "quality_std":      1,
@@ -46,5 +47,6 @@
   "repair_time_sig":  10.0,
   "TIME_STEP":        1.0,
   "MAX_TIME":         3600,
-  "plant_config_file": "HDRSEnv/data/plant_setup.json"
+  "plant_config_file": "HDRSEnv/data/plant_setup.json",
+  "proc_time_cv":     0.1
 }

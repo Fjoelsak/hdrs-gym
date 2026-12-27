@@ -161,19 +161,13 @@ class Machine:
 
     def maybe_fail(self, current_time, time_step):
         """
-        Update the machine's failure status based on the current simulation time.
+        Start a failure if one is due.
 
-        This method handles both failure occurrence and recovery:
-
-        - If the machine is currently failed, it decrements the remaining repair time.
-          When the repair is complete, the machine is marked as operational again, and
-          the next failure time is scheduled.
-        - If the machine is not failed and the current time exceeds the next scheduled
-          failure time (based on an exponential distribution), a failure is triggered.
-          The repair duration is sampled from a normal distribution.
-
-        If the machine is processing a job when a failure occurs, the job remains attached
-        but is paused. The current busy period is truncated and recorded up to the failure time.
+        If the machine is operational and the scheduled failure time has passed,
+        it is marked as failed and a normally distributed repair duration is
+        drawn. A job on the machine stays attached but is paused, and its busy
+        period so far is recorded. The repair itself progresses in ``update``,
+        which also schedules the next failure.
 
         Parameters
         ----------
@@ -181,11 +175,10 @@ class Machine:
             The current simulation time.
 
         time_step : float
-            The time increment for this simulation step, used to decrement ongoing repair time.
+            The time increment for this simulation step, not used.
 
         Notes
         -----
-        - The next failure time is sampled using an exponential distribution after each recovery.
         - Repair times are normally distributed but clamped to a minimum of 0.1 time units.
         - Call this method at every simulation step to ensure accurate failure modeling.
         """
@@ -298,22 +291,3 @@ class Machine:
             return
 
         self.next_failure_time = current_time + inter_failure_time
-
-    def force_idle(self, current_time):
-        """
-        Force the machine to stop processing and record it as idle.
-
-        This is typically called at the end of a simulation to finalize tracking.
-
-        Parameters
-        ----------
-        current_time : float
-            The current simulation time.
-        """
-        if self.is_busy:
-            self.busy_periods.append((self.start_time, current_time, self.current_job.id))
-            self.current_job = None
-            self.remaining_time = 0
-            self.start_time = None
-            self.is_busy = False
-            self.last_state_change = current_time

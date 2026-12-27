@@ -50,7 +50,7 @@ class JobManager:
             Data describing the plant layout and product configurations.
         config : dict
             Simulation parameters such as arrival rates, timing constants, etc.
-        seed : int or None
+        seed : int, numpy.random.SeedSequence or None
             Seed for random number generator.
         """
         # own random number generator for reproducibility
@@ -86,8 +86,10 @@ class JobManager:
 
         # Precompute the stage recovery effort matrix: shape (N, Q).
         # _stage_recov_matrix[j-1, k] = exp(-1/Q + exp(-j*k)) for j=1..N, k=0..Q-1.
-        # These are processing-time multipliers, not probabilities -- see
-        # _stage_recovery_prob() for why they exceed 1 at the first stage.
+        # These are processing-time multipliers for recycled components, not
+        # probabilities: at the first stage they are exp(1 - 1/Q) (2.12 for Q=4)
+        # because recovered parts need cleaning and assessment, afterwards about
+        # 0.78-1.13, decaying with component index and stage.
         # Avoids recreating np.arange and recomputing exp() on every get_stage_time call.
         j = np.arange(1, self.N + 1)
         self._stage_recov_matrix = np.stack([
@@ -135,13 +137,20 @@ class JobManager:
         self._finished_jobs = []
         self._process_log = []
 
-    def reset(self):
+    def reset(self, seed=None):
         """
         Resets the job manager to its initial state for a new simulation episode.
         Clears queues, logs, and counters.
+
+        Parameters
+        ----------
+        seed : int, numpy.random.SeedSequence or None
+            If given, re-initializes the RNG; otherwise the stream continues.
         """
+        if seed is not None:
+            self.rng = np.random.default_rng(seed)
         self.time = 0.0
-        self.next_arrival = self._sample_next_arrival()
+        self.next_arrival = self._sample_next_arrival(0.0)
         self.next_job_id = 0
         self.job_queue = []
         self._finished_jobs = []
@@ -154,20 +163,29 @@ class JobManager:
             **{f"S{q + 1}": [] for q in range(self.Q)}
         }
 
-    def _sample_next_arrival(self):
+    def _sample_next_arrival(self, previous):
         """
-        Samples the next job arrival time using a Poisson process.
+        Samples the next job arrival time of the Poisson process.
+
+        Parameters
+        ----------
+        previous : float
+            Timestamp of the preceding arrival (0 at episode start).
 
         Returns
         -------
         float
             Timestamp for the next job arrival.
         """
-        return self.time + self.rng.exponential(1.0 / self.arrival_rate)
+        return previous + self.rng.exponential(1.0 / self.arrival_rate)
 
     def handle_job_arrivals(self, time):
         """
         Handles job arrivals up to the given simulation time.
+
+        Every arrival due since the last call is released, none after
+        ``max_jobs``. Jobs keep their exact arrival time and can be processed
+        from the current step on.
 
         Parameters
         ----------
@@ -178,9 +196,10 @@ class JobManager:
         while self.time >= self.next_arrival and self.next_job_id < self.max_jobs:
             m = self.rng.choice(self.product_ids, p=self._product_weights)
             sd = self.rng.normal(loc=self.quality_mu, scale=self.quality_std)
-            job = Job(self.next_job_id, m, sd, self.time, self.product_configs[m],
+            job = Job(self.next_job_id, m, sd, self.next_arrival, self.product_configs[m],
                       self.quality_mu, self.quality_std)
             self.next_job_id += 1
+            self.draw_operation_randomness(job)
 
             if job.is_high_quality():
                 job.tta = 0
@@ -205,7 +224,28 @@ class JobManager:
                 self.job_queue.append(job)
                 self._queues["DA"].append(job)
 
-            self.next_arrival = self._sample_next_arrival()
+            self.next_arrival = self._sample_next_arrival(self.next_arrival)
+
+    def draw_operation_randomness(self, job):
+        """
+        Draw the processing-time noise and rework outcomes of a job's operations.
+
+        Everything random about a job is drawn when it arrives, so that job ``n``
+        is the same under every scheduler for a given seed. A job performs at
+        most ``Q + max_rework`` operations; operation ``stage_k + rework_count``
+        uses the entry at that index.
+
+        Parameters
+        ----------
+        job : Job
+            The job to equip with ``proc_noise`` and ``rework_draw``.
+        """
+        n_operations = self.Q + self.max_rework
+        # Lognormal factors with mean 1 and CV = proc_time_cv (all 1 for CV = 0):
+        # sigma^2 = ln(1 + CV^2), mu = -sigma^2 / 2
+        sigma_ln = np.sqrt(np.log1p(self.proc_time_cv ** 2))
+        job.proc_noise = self.rng.lognormal(-0.5 * sigma_ln ** 2, sigma_ln, n_operations)
+        job.rework_draw = self.rng.random(n_operations)
 
     def requires_rework(self, job, stage_k):
         """
@@ -215,7 +255,8 @@ class JobManager:
         actually installed. The probability scales with how much of the product
         is reused, so jobs with more recycled content are more likely to need
         rework -- and no scheduler can predict which ones, because the fault is
-        only observable after the operation.
+        only observable after the operation. The underlying uniform draw is made
+        at arrival (``draw_operation_randomness``).
 
         Returns False for every job when ``rework_prob`` is 0 (default), which
         leaves the environment's dynamics unchanged.
@@ -229,7 +270,8 @@ class JobManager:
         if getattr(job, "rework_count", 0) >= self.max_rework:
             return False
         recycled_share = float(np.mean(job.recycle_prob))
-        return bool(self.rng.random() < self.rework_prob * recycled_share)
+        draw = job.rework_draw[stage_k + job.rework_count]
+        return bool(draw < self.rework_prob * recycled_share)
 
     def _observed_recycle_prob(self, true_recycle_prob):
         """
@@ -244,6 +286,47 @@ class JobManager:
             return true_recycle_prob.copy()
         flip = self.rng.binomial(1, self.inspection_error, self.N)
         return np.abs(true_recycle_prob - flip)
+
+    def get_setup_time(self, job, k, last_product_type=None):
+        """
+        Return the sequence-dependent setup time of ``job`` at stage k.
+
+        Parameters
+        ----------
+        job : Job
+            The job to be processed.
+        k : int
+            The 0-based stage index.
+        last_product_type : int or None
+            Product type last processed on the machine. None (cold start) counts
+            as the job's own type.
+
+        Returns
+        -------
+        float
+            Setup time.
+        """
+        from_p = last_product_type if last_product_type is not None else job.product_id
+        return self._setup_time_matrix[from_p, job.product_id, k]
+
+    def pick_machine(self, job, k, machines):
+        """
+        Return the machine of ``machines`` that needs the least setup for ``job``.
+
+        This is the environment's machine choice; the first one wins a tie.
+        """
+        return min(machines, key=lambda m: self.get_setup_time(job, k, m.last_product_type))
+
+    def get_effective_remaining_time(self, job, k, last_product_type=None):
+        """
+        Estimated time until ``job`` leaves the last stage if started now at stage k.
+
+        Setup after ``last_product_type`` plus the processing time at stage k and
+        the estimated time of all downstream stages. This is the SetupAwareSRPT
+        criterion, also used by iterated greedy and the setup-adjusted rank reward.
+        """
+        base_proc, setup = self._base_stage_time(job, k, last_product_type, use_estimate=True)
+        return setup + base_proc + self.get_remaining_pipeline_time(job, from_stage_k=k + 1)
 
     def _base_stage_time(self, job, k, last_product_type=None, use_estimate=False):
         """
@@ -271,10 +354,8 @@ class JobManager:
         """
         proc_time_new      = job.cfg["proc_time_new"]
         proc_time_recycled = job.cfg["proc_time_recycled"]
-        stage_recov_prob   = np.array(self._stage_recovery_prob(np.arange(1, self.N + 1), k))
-
-        from_p = last_product_type if last_product_type is not None else job.product_id
-        setup = self._setup_time_matrix[from_p, job.product_id, k]
+        stage_recov_factor = self._stage_recov_matrix[:, k]
+        setup = self.get_setup_time(job, k, last_product_type)
 
         # Scheduling decisions are made on the inspection's verdict; the realised
         # processing time follows the true component condition. The two coincide
@@ -287,20 +368,21 @@ class JobManager:
         new_part = 1 - recycle
 
         raw = np.sum(new_part * proc_time_new[k])
-        rec = np.sum(recycle * stage_recov_prob * proc_time_recycled[k])
+        rec = np.sum(recycle * stage_recov_factor * proc_time_recycled[k])
         return raw + rec, setup
 
     def get_stage_time(self, job, k, last_product_type=None):
         """
         Compute the actual processing time for a job at a given stage.
 
-        When ``proc_time_cv > 0``, the base processing time is sampled from a
-        lognormal distribution whose mean equals the deterministic value and whose
-        coefficient of variation equals ``proc_time_cv``. Setup time is always
-        deterministic. When ``proc_time_cv == 0`` the result is fully deterministic.
+        When ``proc_time_cv > 0``, the base processing time is multiplied by the
+        job's lognormal noise factor for this operation, so it is lognormal with
+        the deterministic value as mean and ``proc_time_cv`` as coefficient of
+        variation. Setup time is always deterministic. When ``proc_time_cv == 0``
+        the result is fully deterministic.
 
-        This method should only be called at **machine assignment** time (once per
-        job-stage pair). For observations, rankings, and reward shaping use
+        This is the realised time and belongs to **machine assignment**. For
+        observations, rankings, and reward shaping use
         ``get_stage_time_estimate`` instead.
 
         Uses the *true* component condition. Under ``inspection_error > 0`` this
@@ -323,13 +405,8 @@ class JobManager:
         """
         base_proc, setup = self._base_stage_time(job, k, last_product_type)
 
-        if self.proc_time_cv > 0 and base_proc > 0:
-            # Lognormal parameterisation: E[X] = base_proc, CV = proc_time_cv.
-            # σ² = ln(1 + CV²),  μ = ln(E[X]) - σ²/2
-            cv2 = self.proc_time_cv ** 2
-            sigma_ln = np.sqrt(np.log(1 + cv2))
-            mu_ln = np.log(base_proc) - 0.5 * sigma_ln ** 2
-            base_proc = self.rng.lognormal(mu_ln, sigma_ln)
+        if self.proc_time_cv > 0:
+            base_proc *= job.proc_noise[k + job.rework_count]
 
         return base_proc + setup
 
@@ -385,32 +462,6 @@ class JobManager:
             Sum of estimated processing times for stages ``from_stage_k`` through ``Q-1``.
         """
         return sum(self.get_stage_time_estimate(job, k) for k in range(from_stage_k, self.Q))
-
-    def _stage_recovery_prob(self, j, k):
-        """
-        Returns the precomputed recovery effort factors for all N components at stage k.
-
-        Despite the historical name, these are multipliers on recycled-component
-        processing time, not probabilities: they are not bounded by 1. At the first
-        stage (k=0) the factor is exp(1 - 1/Q) for every component -- 2.12 for Q=4 --
-        because incoming recovered parts of unknown condition need cleaning,
-        decontamination and assessment. From k=1 onwards it falls to roughly 0.78-1.13
-        and decays with both component index and stage, as downstream work becomes more
-        targeted.
-
-        Parameters
-        ----------
-        j : ndarray
-            Array of component indices (ignored; kept for API compatibility).
-        k : int
-            Stage index.
-
-        Returns
-        -------
-        ndarray
-            Recovery effort factor per component at stage k, shape (N,).
-        """
-        return self._stage_recov_matrix[:, k]
 
     def get_inspection_time(self, job):
         """
@@ -611,42 +662,6 @@ class JobManager:
         if not lead_times:
             return 0.0
         return sum(lead_times) / len(lead_times)
-
-    def calc_windowed_throughput(self, current_time, time_step, window_steps=10):
-        """
-        Calculate throughput (jobs completed per unit time) over a given step window.
-
-        Parameters
-        ----------
-        current_time : float
-            Current simulation time.
-        time_step : float
-            Duration of one simulation step.
-        window_steps : int, optional
-            Number of time steps in the sliding window.
-
-        Returns
-        -------
-        float
-            Jobs completed per unit time in the given window.
-        """
-        if not self.get_process_log():
-            return 0.0
-
-        window_duration = window_steps * time_step
-        window_start_time = max(0.0, current_time - window_duration)
-        completed_in_window = 0
-
-        for (_, _, _, _, stages) in self.get_process_log():
-            if not stages:
-                continue
-            last_stage_start, last_stage_duration = stages[-1][1], stages[-1][2]
-            completion_time = last_stage_start + last_stage_duration
-
-            if window_start_time <= completion_time <= current_time:
-                completed_in_window += 1
-
-        return completed_in_window / window_duration
 
     def get_process_log(self):
         """

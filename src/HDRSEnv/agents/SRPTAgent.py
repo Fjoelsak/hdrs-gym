@@ -37,7 +37,7 @@ class SRPTAgent(BaseAgent):
         if not available_actions:
             return None
 
-        Q = self.env.machine_Manager.number_of_stages
+        Q = self.env.machine_manager.number_of_stages
 
         def sort_key(action):
             stage_label, job_idx = action

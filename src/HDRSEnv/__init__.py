@@ -15,5 +15,5 @@ from gymnasium.envs.registration import register, registry
 if "HDRS-v0" not in registry:
     register(
         id="HDRS-v0",
-        entry_point="HDRSEnv.manufactoring_env:TTAEnvironment",
+        entry_point="HDRSEnv.manufacturing_env:TTAEnvironment",
     )

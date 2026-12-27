@@ -1,7 +1,7 @@
 # Environment specification
 
 This document defines the decision problem that `TTAEnvironment`
-(`src/HDRSEnv/manufactoring_env.py`) exposes to a learning agent such as
+(`src/HDRSEnv/manufacturing_env.py`) exposes to a learning agent such as
 `PPOAgent`: decision epochs, observation, actions, reward and termination.
 All formulas describe the implementation; where a scenario key changes the
 behaviour, the key is named.
@@ -29,16 +29,26 @@ the inspected value, which differs from $r_{ij}$ with probability
 
 ## Plant dynamics in brief
 
-An arriving product (Poisson process, rate `arrival_rate`) has a quality score
+An arriving product (Poisson process, rate `arrival_rate`, at most `max_jobs`
+per episode) has a quality score
 $z_i \sim \mathcal{N}(\mu_z, \sigma_z)$. If $z_i > \mu_z + 2\sigma_z$ it
 bypasses the plant and counts as finished; if $z_i < \mu_z - 2\sigma_z$ it is
 scrapped (all components new, $r_{ij}=0$) and enters stage 1 directly;
 otherwise it is disassembled first. All jobs then pass stages $1, \dots, Q$ in
 order and a final inspection. A completed operation is repeated (rework) with
-probability `rework_prob` $\cdot \frac{1}{N}\sum_j r_{ij}$, at most
-`max_rework` times. Machines fail (exponential or Weibull time to failure) and
-are repaired after a normally distributed time; a job on a failed machine is
+probability `rework_prob` $\cdot \frac{1}{N}\sum_j r_{ij}$; each job is reworked
+at most `max_rework` times in total, over all stages. Machines fail (exponential or Weibull time to failure) and
+and are repaired after a normally distributed time; a job on a failed machine is
 paused.
+
+**Randomness and seeding.** All attributes of a job, including its
+processing-time noise and rework outcomes, are drawn when it arrives, and
+machine failures come from separate per-machine generators. For a given seed all
+schedulers therefore face the same jobs and failures (common random numbers).
+`reset(seed=s)` reseeds everything; `reset()` continues the random streams. The
+`seed` argument of the constructor, or else the config key `seed`, sets the
+initial seed. `PPOAgent` also passes the config key to RLlib, which gives every
+rollout worker its own seed; PPO training itself is not bit-reproducible.
 
 **Processing time.** The expected processing time of job $i$ at stage $k$
 without setup is
@@ -59,7 +69,9 @@ $$
 \qquad \text{duration} = \tilde p_k(i) + \sigma_k(\ell_m, p_i),
 $$
 
-with $c$ = `proc_time_cv` (deterministic for $c = 0$). At cold start
+with $c$ = `proc_time_cv` (deterministic for $c = 0$); the noise factor
+$\tilde p_k(i) / \bar p_k(i)$ of every operation, repetitions included, is drawn at
+arrival. At cold start
 $\ell_m := p_i$, so only the same-type setup applies.
 
 **Estimates used in observations and rankings.** All of them use the inspected
@@ -233,18 +245,20 @@ $$
 
 $s_n$ is the state observed by the agent before step $n$, i.e. at the end of
 step $n-1$, so the term also covers the work done by the machines during the
-step. Queued jobs do not count, so $\Phi = 0$ for an idle plant. The term leaves
-the optimal policy of the other terms unchanged only if $\gamma_\Phi$ equals
-the agent's discount factor (0.99 in `demo/train_ppo.py`). It is meant as an
-add-on to $\alpha$ and defines no objective on its own.
+step. Queued jobs do not count, so $\Phi = 0$ for an idle plant. If
+$\gamma_\Phi$ equals the agent's discount factor (0.99 in `demo/train_ppo.py`),
+the discounted shaping terms telescope. The invariance of the optimal policy is
+nevertheless only approximate: it requires $\Phi = 0$ at the end of the episode,
+but jobs can still be on machines at $t = T$. This mainly affects decisions near
+the end of an episode. The term is meant as an add-on to $\alpha$ and defines no
+objective on its own.
 
 **Settings in the included scenarios.**
 
 | Scenarios | Reward |
 |---|---|
-| `smartphone_medium_load`, `smartphone_failures_*`, `automotive_medium_load` | $\eta = 5$, rank-weighted, setup-adjusted, paid at assignment; all other terms 0 |
+| all except `smartphone_seqreward` | $\eta = 5$, rank-weighted, setup-adjusted, paid at assignment; all other terms 0 |
 | `smartphone_seqreward` | as above with $H = 3$ |
-| `smartphone_low_load`, `smartphone_high_load` | $\alpha = 1$, $\lambda = 1$, $\kappa = 240$ |
 
 ## Termination
 
@@ -257,9 +271,11 @@ finished. `truncated` is always `False`.
 `ActionMaskLSTMModel`. All observation arrays except `action_mask` are
 flattened and concatenated in alphabetical key order, passed through a fully
 connected trunk (default two layers of 256 units) and an LSTM (256 units,
-sequence length 20), followed by a policy and a value head. The mask is not a
+sequence length 20 by default), followed by a policy and a value head. The mask is not a
 network input: it is applied to the policy logits as
 $\text{logit}_a + \max(\log m_a, -10^{10})$, so invalid actions have
 probability (practically) zero. The LSTM state is kept across the steps of an
-episode and reset with `reset_lstm_state()`. The discount factor is
-`--gamma-ppo` (default 0.99) in `demo/train_ppo.py`.
+episode and reset with `reset_lstm_state()`. `demo/train_ppo.py` overrides the
+agent defaults with a sequence length of 64 (`--max-seq-len`) and a learning
+rate of $3 \cdot 10^{-4}$ (`--lr`; agent default $10^{-4}$); its discount factor
+is `--gamma-ppo` (default 0.99).

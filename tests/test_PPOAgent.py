@@ -1,3 +1,4 @@
+import os
 import sys
 import types
 import numpy as np
@@ -48,8 +49,6 @@ nn_mod.Linear = MagicMock()
 nn_mod.LSTM = MagicMock()
 nn_mod.ReLU = MagicMock()
 nn_mod.Sequential = MagicMock()
-nn_mod.TransformerEncoderLayer = MagicMock()
-nn_mod.TransformerEncoder = MagicMock()
 
 # RLlib stubs
 sys.modules["ray.rllib.algorithms.ppo"].PPOConfig = MagicMock()
@@ -89,7 +88,8 @@ def _make_agent(model_path=None, **kwargs):
             .resources.return_value.build.return_value = mock_algo
 
         agent = PPOAgent({"alpha": 10}, model_path=model_path, **kwargs)
-        agent.algo = mock_algo  # expose for assertions
+        if model_path is None:
+            agent.algo = mock_algo  # expose for assertions
         return agent
 
 
@@ -108,16 +108,10 @@ def test_init_lstm_state_is_none():
 
 
 def test_init_with_model_path_calls_from_checkpoint():
-    with patch("HDRSEnv.agents.PPOAgent.PPOConfig"), \
-         patch("HDRSEnv.agents.PPOAgent.register_env"), \
-         patch("HDRSEnv.agents.PPOAgent.ModelCatalog"), \
-         patch("HDRSEnv.agents.PPOAgent.PPOAgent.load") as mock_load:
-        agent = PPOAgent.__new__(PPOAgent)
-        agent.env_config = {}
-        agent._lstm_state = None
-        # Verify load() can be called with a path
-        mock_load("/tmp/ckpt")
-        mock_load.assert_called_once_with("/tmp/ckpt")
+    with patch("HDRSEnv.agents.PPOAgent.PPO") as MockPPO:
+        agent = _make_agent(model_path="/tmp/ckpt")
+    MockPPO.from_checkpoint.assert_called_once_with(os.path.abspath("/tmp/ckpt"))
+    assert agent.env_config == {"alpha": 10}
 
 
 # ---------------------------------------------------------------------------
@@ -181,7 +175,6 @@ def test_save_calls_algo_save():
 
 
 def test_load_replaces_algo():
-    import os
     agent = _make_agent()
     with patch("HDRSEnv.agents.PPOAgent.PPO") as MockPPO:
         MockPPO.from_checkpoint.return_value = MagicMock()

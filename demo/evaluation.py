@@ -27,9 +27,9 @@ python demo/evaluation.py --agents random fifo spt ppo \\
 Output
 ------
 <out_dir>/<config>/
-  <agent>_<config>.csv     — per-run metrics (one row per run)
-  summary.csv              — mean ± std for every agent in this config
-  wilcoxon.csv             — Wilcoxon p-values: PPO vs each baseline
+  <agent>_<config>.csv     - per-run metrics (one row per run)
+  summary.csv              - mean ± std for every agent in this config
+  wilcoxon.csv             - Wilcoxon p-values: PPO vs each baseline
 """
 
 import argparse
@@ -44,8 +44,8 @@ from scipy import stats
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO_ROOT / "src"))
 
-from HDRSEnv.manufactoring_env import TTAEnvironment
-from HDRSEnv.config import load_config
+from HDRSEnv.manufacturing_env import TTAEnvironment
+from HDRSEnv.config import config_names, load_config
 from HDRSEnv.agents.RandomAgent import RandomAgent
 from HDRSEnv.agents.GreedyFIFOAgent import GreedyFIFOAgent
 from HDRSEnv.agents.SPTAgent import SPTAgent
@@ -53,8 +53,7 @@ from HDRSEnv.agents.SRPTAgent import SRPTAgent
 from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
 from HDRSEnv.agents.IteratedGreedyAgent import IteratedGreedyAgent
 # PPOAgent is imported lazily (see _build_agent below): it pulls in ray/torch,
-# which requirements-dev.txt deliberately omits so the heuristics and tests
-# can run without a full RLlib install.
+# which only the "rl" extra installs, so the heuristics and tests run without it.
 
 HEURISTIC_AGENTS = ["random", "fifo", "spt", "srpt", "srpt_setup", "iterated_greedy"]
 ALL_AGENTS = HEURISTIC_AGENTS + ["ppo"]
@@ -111,7 +110,7 @@ def _run_episode(env: TTAEnvironment, agent, obs: dict, info: dict) -> dict:
         total_reward += reward
         done = terminated or truncated
 
-        n_stages = env.machine_Manager.number_of_stages
+        n_stages = env.machine_manager.number_of_stages
         queue_sums.append(
             float(np.mean([
                 env.job_manager.get_queue_length(f"S{i + 1}")
@@ -133,7 +132,7 @@ def _run_episode(env: TTAEnvironment, agent, obs: dict, info: dict) -> dict:
     mean_lead_time = env.job_manager.calc_avg_lead_time()
 
     # Machine utilisation per stage: busy_time / (n_machines * episode_time)
-    n_stages = env.machine_Manager.number_of_stages
+    n_stages = env.machine_manager.number_of_stages
     stage_busy = [0.0] * n_stages
     for (_, _, _, _, stages) in process_log:
         for (stage_name, _, duration, _) in stages:
@@ -144,7 +143,7 @@ def _run_episode(env: TTAEnvironment, agent, obs: dict, info: dict) -> dict:
     episode_time = max(env.time, 1.0)
     utilisation = []
     for i in range(n_stages):
-        n_machines = len(env.machine_Manager.get_machines_by_stage(f"S{i + 1}"))
+        n_machines = len(env.machine_manager.get_machines_by_stage(f"S{i + 1}"))
         utilisation.append(stage_busy[i] / (n_machines * episode_time))
 
     metrics: dict = {
@@ -229,7 +228,7 @@ def evaluate(
     n_runs : int
         Number of independent episodes.
     ppo_model_path : str or None
-        Path to the PPO model for this config (.zip, without extension).
+        RLlib checkpoint directory of the PPO model for this config.
         Required when agent_name is 'ppo'.
     base_seed : int
         Seeds are assigned as base_seed, base_seed+1, …, base_seed+n_runs-1.
@@ -316,7 +315,7 @@ def _wilcoxon_tests(
     """
     ppo_rewards = [r["total_reward"] for r in ppo_results]
     rows = []
-    print(f"\n  Wilcoxon signed-rank tests (PPO vs baselines) — config: {config_name}")
+    print(f"\n  Wilcoxon signed-rank tests (PPO vs baselines) - config: {config_name}")
     print(f"  {'Baseline':<12} {'Statistic':>12}  {'p-value':>10}  {'sig?':>6}")
     print(f"  {'-' * 46}")
     for baseline_name, base_results in baseline_results.items():
@@ -356,7 +355,7 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--configs", nargs="+",
-        choices=sorted(p.stem for p in (_REPO_ROOT / "configs").glob("*.json")),
+        choices=config_names(),
         default=["smartphone_medium_load"],
         help="Load configurations to evaluate on.",
     )

@@ -12,7 +12,7 @@ jobs:
 
     strategy:
       matrix:
-        python-version: [3.11]
+        python-version: ["3.10", "3.11", "3.12"]
 
     steps:
       - name: 📥 Checkout repository
@@ -35,5 +35,34 @@ jobs:
       - name: 📤 Upload coverage report
         uses: actions/upload-artifact@v7
         with:
-          name: coverage-report
+          name: coverage-report-${{ matrix.python-version }}
           path: htmlcov/
+
+  # The tests above stub out ray and torch. This job installs the real "rl"
+  # extra and checks that training and checkpoint evaluation still run.
+  rl-smoke:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v7
+
+      - name: 🐍 Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: 3.11
+
+      - name: 📦 Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[rl]"
+
+      - name: 🚂 Train PPO for one iteration
+        run: |
+          python demo/train_ppo.py --timesteps 4000 --train-batch-size 4000 --n-workers 1
+
+      - name: 📊 Evaluate the checkpoint
+        run: |
+          python demo/evaluation.py --agents ppo --runs 1 --ppo-models \
+            smartphone_medium_load:demo/logs/smartphone_medium_load_lstm_full_sAll_seed0/final

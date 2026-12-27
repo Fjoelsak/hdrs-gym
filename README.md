@@ -13,7 +13,7 @@
 
 ## About
 
-HDRS-Gym simulates a remanufacturing plant in which returned end-of-life
+HDRS-Gym (hybrid disassembly-remanufacturing system) simulates a plant in which returned end-of-life
 products are disassembled, their components assessed for reuse, and routed
 through a sequence of processing stages with sequence-dependent setup times
 before final inspection. Stochastic arrivals, uncertain component condition,
@@ -44,15 +44,13 @@ pip install -e ".[dev]"      # environment and non-learned baselines only, no Ra
 
 Python 3.10 to 3.12 is supported (numpy 1.26 and ray 2.40 have no packages for
 newer versions). Install in editable mode from the clone: the scenario files in
-`configs/` are read from the repository root. `requirements.txt` (with
-Ray/Torch) and `requirements-dev.txt` (without) constrain the dependencies to
-the tested release series.
+`configs/` are read from the repository root.
 
 ## Quickstart
 
 ```python
 from HDRSEnv.config import load_config
-from HDRSEnv.manufactoring_env import TTAEnvironment
+from HDRSEnv.manufacturing_env import TTAEnvironment
 from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
 
 config = load_config("smartphone_medium_load")
@@ -70,6 +68,9 @@ n_finished = len(env.job_manager.get_finished_jobs())
 print(f"Finished {n_finished} jobs")
 ```
 
+`reset(seed=...)` reproduces an episode, and schedulers run with the same seed
+face the same jobs and machine failures.
+
 The environment is also registered with Gymnasium:
 
 ```python
@@ -82,7 +83,7 @@ env = gym.make("HDRS-v0", config=load_config("smartphone_medium_load"))
 
 ## Environment
 
-`TTAEnvironment` (`src/HDRSEnv/manufactoring_env.py`) models a plant with a
+`TTAEnvironment` (`src/HDRSEnv/manufacturing_env.py`) models a plant with a
 disassembly/quality-assessment stage, a configurable number of sequential
 processing stages, and a final inspection stage. Disassembly and inspection
 are handled automatically; the agent controls job assignment at the
@@ -99,9 +100,9 @@ final action is always NOOP. Hard action masking is supported via
 `get_action_mask()`.
 
 **Observation space**: a `Dict` with the action mask, per-job queue features
-(product type, recycled-component fraction, wait time, processing time and
-remaining time through the plant, the rank of this remaining time within the
-window, a same-type indicator), per-machine state (remaining time, last
+(product type, recycled-component fraction, wait time, processing time at the
+stage, processing time downstream, the rank within the window by remaining time
+including the current stage, a same-type indicator), per-machine state (remaining time, last
 product type, failure state, age), and global features (elapsed time, jobs in
 system, finished jobs, failed machines). The rank feature ignores setups.
 
@@ -111,8 +112,8 @@ masking and machine choice, every reward term, termination, and how
 [docs/environment.md](docs/environment.md).
 
 **Reward**: a weighted sum of terms, each switched on by a non-zero weight in
-the scenario file; see [Reward configuration](#reward-configuration). Most
-scenarios use a dense, rank-based reward paid at each assignment.
+the scenario file; see [Reward configuration](#reward-configuration). The
+included scenarios use a dense, rank-based reward paid at each assignment.
 
 **Episode termination**: `time >= MAX_TIME` or `finished_jobs == max_jobs`.
 
@@ -139,7 +140,7 @@ r =  alpha        * (jobs finished in this step)
 | `stage_reward_deferred` | `false` | Rank reward only: `false` pays it at assignment, `true` when the job completes the stage. |
 | `wait_coef` | `0.0` | Aging reward `wait_coef * (1 - wait_rank)`; the longest-waiting job in the window has `wait_rank = 0`. |
 | `setup_coef` | `0.0` | Penalty for the extra setup time of a cross-type changeover, normalised by `MAX_TIME`. |
-| `shaping_coef` | `0.0` | Potential-based shaping (Ng et al., 1999) with `Phi(s) = -(remaining work of the jobs on stage machines) / MAX_TIME`, evaluated at consecutive observed states. Meant as an add-on to `alpha`: it does not change the optimal policy and defines no objective of its own. |
+| `shaping_coef` | `0.0` | Potential-based shaping (Ng et al., 1999) with `Phi(s) = -(remaining work of the jobs on stage machines) / MAX_TIME`, evaluated at consecutive observed states. Meant as an add-on to `alpha`: it leaves the optimal policy approximately unchanged (see [docs/environment.md](docs/environment.md)) and defines no objective of its own. |
 | `gamma_pbrs` | `0.999` | Discount of the shaping term; must equal the agent's discount factor (`0.99` in `demo/train_ppo.py`). |
 
 Examples from `configs/`:
@@ -147,9 +148,6 @@ Examples from `configs/`:
 - `smartphone_medium_load`: dense rank reward at assignment
   (`stage_reward = 5`, rank-weighted, setup-adjusted), all other terms off.
 - `smartphone_seqreward`: as above with `stage_reward_sequence_horizon = 3`.
-- `smartphone_low_load`, `smartphone_high_load`: sparse completion reward
-  (`alpha = 1`) with shaping (`shaping_coef = 1`) and a changeover penalty
-  (`setup_coef = 240`).
 
 ## Agents
 
@@ -165,13 +163,14 @@ Examples from `configs/`:
 
 ## Configurations
 
-Pre-defined scenarios live as JSON files in `configs/`:
+Pre-defined scenarios live as JSON files in `configs/`. All smartphone
+scenarios differ from `smartphone_medium_load` only in the factor named below:
 
 | Config | Case study | Notes |
 |---|---|---|
-| `smartphone_low_load` | Smartphone | Below-capacity load |
-| `smartphone_medium_load` | Smartphone | Main scenario, no failures |
-| `smartphone_high_load` | Smartphone | Above-capacity load |
+| `smartphone_low_load` | Smartphone | 0.04 arrivals/min, below capacity |
+| `smartphone_medium_load` | Smartphone | Main scenario: 0.06 arrivals/min, slightly above capacity, no failures |
+| `smartphone_high_load` | Smartphone | 0.08 arrivals/min, well above capacity |
 | `smartphone_failures_poisson` | Smartphone | Memoryless machine failures |
 | `smartphone_failures_weibull` | Smartphone | Weibull wear-out failures |
 | `smartphone_failures_weibull_severe` | Smartphone | Weibull wear-out, higher failure rate |

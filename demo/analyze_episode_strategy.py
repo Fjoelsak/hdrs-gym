@@ -5,15 +5,18 @@ Episode-level strategy comparison: PPO vs SetupAwareSRPT.
 Runs both agents on the same seeds and collects episode-level coordination
 metrics that are invisible to per-decision analysis:
 
-  total_setups        -- cross-type assignments at S3/S4 per episode
+  total_setups        -- cross-type assignments per episode
   setup_rate          -- setups / total_assignments
   type_dedication     -- mean fraction of jobs matching each machine's dominant
-                         type (1.0 = perfectly dedicated, 0.33 = random w/ 3 types)
-  s3_share            -- fraction of S3/S4 assignments going to S3
-  post_failure_idle   -- mean steps between repair completion and next assignment
-                         for S3/S4 machines (0 if no failures)
+                         type (1.0 = perfectly dedicated, about 0.33 = random
+                         with 3 types)
+  first_stage_share   -- fraction of assignments going to the first controlled stage
+  post_failure_idle   -- mean time between the repair of an idle machine and its
+                         next assignment (0 if this never happens)
 
-All metrics are computed per episode; the script prints mean ± std across seeds
+All assignments and machines refer to the agent-controlled stages.
+
+All metrics are computed per episode; the script prints mean +- std across seeds
 and saves per-episode rows to <out_dir>/episode_strategy.csv.
 
 Usage
@@ -28,7 +31,7 @@ python demo/analyze_episode_strategy.py \\
 import argparse
 import csv
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -36,38 +39,10 @@ import numpy as np
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO_ROOT / "src"))
 
-from HDRSEnv.manufactoring_env import TTAEnvironment
-from HDRSEnv.config import load_config
+from HDRSEnv.manufacturing_env import TTAEnvironment
+from HDRSEnv.config import config_names, load_config
 from HDRSEnv.agents.PPOAgent import PPOAgent
 from HDRSEnv.agents.SetupAwareSRPTAgent import SetupAwareSRPTAgent
-
-
-# ---------------------------------------------------------------------------
-# Machine assignment helper (mirrors env's min-setup logic)
-# ---------------------------------------------------------------------------
-
-def _setup_cost(env, machine, job, stage_id):
-    from_p = (
-        machine.last_product_type
-        if machine.last_product_type is not None
-        else job.product_id
-    )
-    return env.job_manager._setup_time_matrix[from_p, job.product_id, stage_id]
-
-
-def _find_assigned_machine(env, stage_label, job_idx):
-    """Return the machine the env would assign for (stage_label, job_idx)."""
-    stage_id = int(stage_label[1:]) - 1
-    queue = env.job_manager.get_queue(stage_label)
-    if job_idx >= len(queue):
-        return None, None
-    job = queue[job_idx]
-    machines = env.machine_Manager.get_machines_by_stage(stage_label)
-    avail = [m for m in machines if m.is_available()]
-    if not avail:
-        return None, None
-    best_m = min(avail, key=lambda m: _setup_cost(env, m, job, stage_id))
-    return best_m, job
 
 
 # ---------------------------------------------------------------------------
@@ -75,104 +50,74 @@ def _find_assigned_machine(env, stage_label, job_idx):
 # ---------------------------------------------------------------------------
 
 class StrategyTracker:
-    """Collects assignment events and failure/repair events during one episode."""
+    """Collects assignment and repair events during one episode."""
 
-    def __init__(self, sched_stage_ids):
-        self.sched_stage_ids = sched_stage_ids
-        # Per-machine assignment history: machine_id → [product_type, ...]
-        self.machine_assignments: dict[int, list[int]] = defaultdict(list)
-        # Setup change events: (time, stage, machine_id)
-        self.setup_events: list[tuple] = []
-        # Total assignments per stage
-        self.stage_counts: dict[str, int] = defaultdict(int)
-        # Post-failure idle tracking: machine_id → repair_finish_time
-        self._repair_finish: dict[int, float] = {}
-        # Collected idle durations (in steps, not simulated time)
-        self.post_failure_idle_steps: list[float] = []
+    def __init__(self, first_stage):
+        self.first_stage = first_stage
+        # Per-machine assignment history: machine label → [product_type, ...]
+        self.machine_assignments: dict[str, list[int]] = defaultdict(list)
+        self.total_setups = 0
+        # Total assignments per controlled stage (1-indexed)
+        self.stage_counts: dict[int, int] = defaultdict(int)
+        self._failed: set[str] = set()                 # machines under repair
+        self._repaired_at: dict[str, float] = {}       # idle since their repair
+        self.post_failure_idle: list[float] = []
 
-    def record_assignment(self, env, stage_label, job_idx):
-        """Call BEFORE env.step() so the queue is intact."""
-        machine, job = _find_assigned_machine(env, stage_label, job_idx)
-        if machine is None or job is None:
-            return
+    def observe(self, env):
+        """Call after every env.step(): record repairs and new assignments."""
+        for sid in env._agent_stage_ids:
+            for m in env.machine_manager.get_machines_by_stage(f"S{sid}"):
+                if m.is_failed:
+                    self._failed.add(m.label)
+                    self._repaired_at.pop(m.label, None)
+                    continue
+                if m.label in self._failed:
+                    self._failed.remove(m.label)
+                    # A machine with a paused job resumes it and is not idle.
+                    if m.current_job is None or m.start_time == env.time:
+                        self._repaired_at[m.label] = env.time
 
-        mid = id(machine)
-        old_type = machine.last_product_type
-        new_type = job.product_id
-
-        is_setup = (old_type is not None and old_type != new_type)
-        if is_setup:
-            self.setup_events.append((env.time, stage_label, mid))
-
-        self.machine_assignments[mid].append(new_type)
-        self.stage_counts[stage_label] += 1
-
-        # If this machine had a pending repair-finish time, record idle duration.
-        if mid in self._repair_finish:
-            idle = env.time - self._repair_finish.pop(mid)
-            if idle >= 0:
-                self.post_failure_idle_steps.append(idle)
-
-    def record_machine_states(self, env):
-        """
-        Call AFTER env.step() to detect newly repaired machines that haven't
-        been assigned yet — store their repair-finish time for idle tracking.
-        """
-        for sid in self.sched_stage_ids:
-            for m in env.machine_Manager.get_machines_by_stage(f"S{sid}"):
-                mid = id(m)
-                # Machine is available and has been repaired (age reset)
-                # Use age_since_repair ≈ 0 as proxy for "just finished repair".
-                if (
-                    m.is_available()
-                    and mid not in self._repair_finish
-                    and getattr(m, "age_since_repair", 1.0) < 2.0  # freshly repaired
-                    and m.current_job is None
-                ):
-                    # Only register if it was previously failed (last_product_type set
-                    # but currently idle — heuristic).
-                    pass  # post-failure idle is captured at next assignment
+                if m.current_job is None or m.start_time != env.time:
+                    continue
+                # last_product_type still refers to the previously completed job.
+                new_type = m.current_job.product_id
+                if m.last_product_type not in (None, new_type):
+                    self.total_setups += 1
+                self.machine_assignments[m.label].append(new_type)
+                self.stage_counts[sid] += 1
+                if m.label in self._repaired_at:
+                    self.post_failure_idle.append(env.time - self._repaired_at.pop(m.label))
 
     def summarise(self) -> dict:
         total_assignments = sum(self.stage_counts.values())
-        total_setups = len(self.setup_events)
-        setup_rate = total_setups / total_assignments if total_assignments > 0 else 0.0
+        setup_rate = self.total_setups / total_assignments if total_assignments else 0.0
 
         # Type dedication: per machine, fraction of assignments matching dominant type
-        dedication_scores = []
-        for mid, types in self.machine_assignments.items():
-            if not types:
-                continue
-            counts = defaultdict(int)
-            for t in types:
-                counts[t] += 1
-            dominant = max(counts.values())
-            dedication_scores.append(dominant / len(types))
+        dedication_scores = [
+            max(Counter(types).values()) / len(types)
+            for types in self.machine_assignments.values()
+        ]
         type_dedication = float(np.mean(dedication_scores)) if dedication_scores else 0.0
 
-        # S3/S4 balance
-        s3 = self.stage_counts.get("S3", 0)
-        s4 = self.stage_counts.get("S4", 0)
-        s3_share = s3 / total_assignments if total_assignments > 0 else 0.0
+        first_stage_share = (self.stage_counts[self.first_stage] / total_assignments
+                             if total_assignments else 0.0)
 
-        # Post-failure idle
-        pfi = (float(np.mean(self.post_failure_idle_steps))
-               if self.post_failure_idle_steps else 0.0)
+        pfi = float(np.mean(self.post_failure_idle)) if self.post_failure_idle else 0.0
 
         return {
             "total_assignments": total_assignments,
-            "total_setups": total_setups,
+            "total_setups": self.total_setups,
             "setup_rate": round(setup_rate, 4),
             "type_dedication": round(type_dedication, 4),
-            "s3_share": round(s3_share, 4),
+            "first_stage_share": round(first_stage_share, 4),
             "post_failure_idle_mean": round(pfi, 2),
         }
 
 
-def _run_episode_tracked(env, agent, sched_stage_ids, is_ppo=False):
-    """Run one episode and return (metrics_dict, tracker_summary)."""
-    tracker = StrategyTracker(sched_stage_ids)
-    obs, _ = env.reset(seed=env._seed if hasattr(env, "_seed") else 0)
+def _run_episode_tracked(env, agent, seed, is_ppo=False):
+    """Run the episode of ``seed`` and return its strategy metrics."""
+    tracker = StrategyTracker(env._agent_stage_ids[0])
+    obs, _ = env.reset(seed=seed)
     if is_ppo:
         agent.reset_lstm_state()
 
@@ -184,18 +129,10 @@ def _run_episode_tracked(env, agent, sched_stage_ids, is_ppo=False):
         if action is None:
             action = env.max_actions
 
-        # Record assignment BEFORE step (queue still intact)
-        action_lookup = env.get_action_lookup()
-        if action < len(action_lookup):
-            stage_label, job_idx = action_lookup[action]
-            if stage_label != "NOOP":
-                tracker.record_assignment(env, stage_label, job_idx)
-
         obs, reward, terminated, truncated, _ = env.step(action)
         total_reward += reward
         done = terminated or truncated
-
-        tracker.record_machine_states(env)
+        tracker.observe(env)
 
     n_finished = len(env.job_manager.get_finished_jobs())
     strategy = tracker.summarise()
@@ -215,7 +152,6 @@ def run_comparison(
     base_seed: int,
 ) -> list[dict]:
     cfg = load_config(config_name)
-    sched_stage_ids = cfg.get("scheduling_stages", list(range(1, 5)))
 
     ppo_agent = PPOAgent(cfg, model_path=ppo_model_path)
 
@@ -224,18 +160,11 @@ def run_comparison(
         seed = base_seed + ep
 
         # --- PPO ---
-        env_ppo = TTAEnvironment(cfg, seed=seed)
-        env_ppo.reset(seed=seed)
-        env_ppo._seed = seed
-        # Re-reset so the env starts cleanly
-        env_ppo2 = TTAEnvironment(cfg, seed=seed)
-        ppo_stats = _run_episode_tracked(env_ppo2, ppo_agent, sched_stage_ids, is_ppo=True)
+        ppo_stats = _run_episode_tracked(TTAEnvironment(cfg), ppo_agent, seed, is_ppo=True)
 
         # --- SetupAwareSRPT ---
-        env_srpt = TTAEnvironment(cfg, seed=seed)
-        srpt_agent = SetupAwareSRPTAgent(env_srpt)
-        obs_srpt, _ = env_srpt.reset(seed=seed)
-        srpt_stats = _run_episode_tracked(env_srpt, srpt_agent, sched_stage_ids, is_ppo=False)
+        env_srpt = TTAEnvironment(cfg)
+        srpt_stats = _run_episode_tracked(env_srpt, SetupAwareSRPTAgent(env_srpt), seed)
 
         rows.append({"agent": "ppo",       "episode": ep, "seed": seed, **ppo_stats})
         rows.append({"agent": "srpt_setup","episode": ep, "seed": seed, **srpt_stats})
@@ -258,7 +187,7 @@ def run_comparison(
 
 METRICS = [
     "n_finished", "total_reward", "total_setups", "setup_rate",
-    "type_dedication", "s3_share", "post_failure_idle_mean",
+    "type_dedication", "first_stage_share", "post_failure_idle_mean",
 ]
 
 
@@ -278,7 +207,7 @@ def _print_summary(rows: list[dict]) -> None:
     labels = {"ppo": "PPO", "srpt_setup": "SetupAwareSRPT"}
 
     print(f"\n{'=' * 70}")
-    print(f"  {'Metric':<28} {'PPO':>14}  {'SetupAwareSRPT':>16}  {'Δ (PPO−SRPT)':>14}")
+    print(f"  {'Metric':<28} {'PPO':>14}  {'SetupAwareSRPT':>16}  {'Delta (PPO-SRPT)':>14}")
     print(f"  {'-' * 68}")
 
     for m in METRICS:
@@ -289,11 +218,10 @@ def _print_summary(rows: list[dict]) -> None:
         mu_ppo, sd_ppo = vals["ppo"]
         mu_srpt, sd_srpt = vals["srpt_setup"]
         delta = mu_ppo - mu_srpt
-        sign = "+" if delta >= 0 else ""
         print(
-            f"  {m:<28} {mu_ppo:>7.3f} ±{sd_ppo:>5.3f}  "
-            f"{mu_srpt:>9.3f} ±{sd_srpt:>5.3f}  "
-            f"{sign}{delta:>+10.3f}"
+            f"  {m:<28} {mu_ppo:>7.3f} +-{sd_ppo:>5.3f}  "
+            f"{mu_srpt:>9.3f} +-{sd_srpt:>5.3f}  "
+            f"{delta:>+14.3f}"
         )
 
     print(f"{'=' * 70}")
@@ -310,9 +238,7 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--config",
-        choices=["smartphone_low_load", "smartphone_medium_load", "smartphone_high_load",
-                 "smartphone_failures_poisson", "smartphone_failures_weibull",
-                 "smartphone_failures_weibull_severe", "automotive_medium_load"],
+        choices=config_names(),
         default="smartphone_failures_weibull_severe",
     )
     parser.add_argument("--ppo-model", required=True, metavar="PATH")
@@ -327,7 +253,7 @@ def main() -> None:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"\nEpisode-level strategy comparison over {args.episodes} episodes …\n")
+    print(f"\nEpisode-level strategy comparison over {args.episodes} episodes ...\n")
 
     rows = run_comparison(
         config_name=args.config,

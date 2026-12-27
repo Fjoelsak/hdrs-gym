@@ -1,7 +1,7 @@
 """
 RLlib-based PPO agent for TTAEnvironment.
 
-The policy is ActionMaskLSTMModel: FC trunk → LSTM → pi/vf heads. It carries
+The policy is ActionMaskLSTMModel: FC trunk -> LSTM -> pi/vf heads. It carries
 hidden state across time steps within an episode and applies hard action
 masking via obs["action_mask"], setting invalid action logits to -1e10 before
 softmax.
@@ -33,7 +33,7 @@ def _ckpt_path(result) -> str:
 
 
 def _env_creator(env_config):
-    from HDRSEnv.manufactoring_env import TTAEnvironment
+    from HDRSEnv.manufacturing_env import TTAEnvironment
     return TTAEnvironment(env_config)
 
 
@@ -57,6 +57,7 @@ class PPOAgent:
     ----------
     env_config : dict
         TTAEnvironment config dict (same as passed to TTAEnvironment()).
+        Its ``seed`` key, if set, also seeds RLlib.
     model_path : str or None
         Path to an RLlib checkpoint directory to restore from.
     n_workers : int
@@ -83,7 +84,7 @@ class PPOAgent:
     _DEFAULT_PPO_KWARGS = dict(
         lr=1e-4,
         gamma=0.99,
-        lambda_=0.95,           # GAE lambda; 0.95 is PPO standard (0.99 → near-MC variance)
+        lambda_=0.95,           # GAE lambda; 0.95 is PPO standard (0.99 -> near-MC variance)
         train_batch_size=65536,   # ~200 episodes/batch for stable gradient estimates
         minibatch_size=1024,      # renamed from sgd_minibatch_size in RLlib 2.x
         num_epochs=6,             # SGD passes per batch; 10 causes policy drift (KL blow-up)
@@ -120,7 +121,7 @@ class PPOAgent:
             "_disable_preprocessor_api": True,
             # Truncated BPTT window. Must be long enough to cover the
             # delay between a setup decision and its reward consequence.
-            # At S3/S4 a cross-type setup costs 25 min → job completes
+            # At S3/S4 a cross-type setup costs 25 min -> job completes
             # ~30-60 steps later, so seq_len >= 64 is recommended.
             "max_seq_len": lstm_max_seq_len,
         }
@@ -134,6 +135,8 @@ class PPOAgent:
             )
             .environment("TTAEnv", env_config=env_config)
             .framework("torch")
+            # RLlib seeds every rollout worker's env differently from this value.
+            .debugging(seed=env_config.get("seed"))
             .env_runners(
                 num_env_runners=n_workers,
                 rollout_fragment_length="auto",
@@ -160,7 +163,7 @@ class PPOAgent:
                 _forced = list(_ckpt_obs_features)
 
                 def _creator_with_features(cfg, _f=_forced):
-                    from HDRSEnv.manufactoring_env import TTAEnvironment as _TTA
+                    from HDRSEnv.manufacturing_env import TTAEnvironment as _TTA
                     return _TTA({**cfg, "obs_features": _f})
 
                 register_env("TTAEnv", _creator_with_features)
@@ -284,7 +287,7 @@ class PPOAgent:
         csv_writer = csv.DictWriter(csv_file, fieldnames=_CSV_FIELDS, extrasaction="ignore")
         csv_writer.writeheader()
 
-        print(f"\nStarting RLlib PPO training for ~{total_timesteps:,} timesteps …")
+        print(f"\nStarting RLlib PPO training for ~{total_timesteps:,} timesteps ...")
         print(f"  Metrics: {csv_path}\n")
 
         best_reward = float("-inf")
@@ -334,7 +337,7 @@ class PPOAgent:
             if is_best:
                 best_reward = ep_rew
                 ckpt = self.algo.save(best_dir)
-                print(f"  *** New best  ep_rew_mean={best_reward:.2f}  → {best_dir}")
+                print(f"  *** New best  ep_rew_mean={best_reward:.2f}  -> {best_dir}")
 
             if iteration % log_interval == 0:
                 print(

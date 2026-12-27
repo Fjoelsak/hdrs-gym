@@ -36,6 +36,8 @@ class MachineManager:
             Configuration parameters such as failure probabilities and repair times.
         jobManager : JobManager
             Instance managing job queues and scheduling.
+        seed : int, numpy.random.SeedSequence or None
+            Seed of the generator that seeds the individual machines.
         """
         self.main_rng = np.random.default_rng(seed)
 
@@ -85,7 +87,7 @@ class MachineManager:
 
         Parameters
         ----------
-        seed : int, optional
+        seed : int or numpy.random.SeedSequence, optional
             If provided, re-initializes the RNG for reproducible resets.
         """
         if seed is not None:
@@ -215,59 +217,6 @@ class MachineManager:
             self.job_manager.log_process_entry(finished_job)
             self.job_manager.record_finished_job(finished_job)
 
-    def calc_total_machine_idle_time(self):
-        """
-        Calculate total idle time accumulated by all machines.
-
-        Returns
-        -------
-        float
-            Sum of idle durations across all machines.
-        """
-        total_idle_time = 0.0
-        for machine in self.get_all_machines():
-            for start, end in machine.idle_periods:
-                total_idle_time += end - start
-        return total_idle_time
-
-    def calc_windowed_machine_idle_ratio(self, time, time_step, window = 3):
-        """
-        Calculate the ratio of machine idle time over a given sliding time window.
-
-        Parameters
-        ----------
-        time : float
-            Current simulation time.
-        time_step : float
-            Duration of one simulation step.
-        window : int
-            Number of steps in the window.
-
-        Returns
-        -------
-        float
-            Idle ratio in [0, 1], averaged over all machines in the given window.
-        """
-        window_start = max(0.0, time - window * time_step)
-        total_idle_in_window = 0.0
-        total_machine_time_available = 0.0
-
-        for machine in self.get_all_machines():
-            # Total possible time this machine could have been working in this window
-            total_machine_time_available += (time - window_start)
-
-            # Sum idle time overlapping with the window
-            for start, end in machine.idle_periods:
-                overlap_start = max(start, window_start)
-                overlap_end = min(end, time)
-                if overlap_end > overlap_start:
-                    total_idle_in_window += overlap_end - overlap_start
-
-        if total_machine_time_available == 0:
-            return 0.0  # Avoid division by zero
-
-        return total_idle_in_window / total_machine_time_available
-
     @property
     def max_machines_per_stage(self):
         """Return the maximum number of machines assigned to any single production stage."""
@@ -277,39 +226,6 @@ class MachineManager:
     def number_of_stages(self):
         """Return the total number of production stages (excluding DA and Insp)."""
         return self.Q
-
-    def get_machine_by_stage_and_index(self, stage, idx):
-        """
-        Retrieve a machine by its production stage and index within that stage.
-
-        Parameters
-        ----------
-        stage : str
-            Label of the stage (e.g., "S1", "DA", "Insp").
-        idx : int
-            Index of the machine within the stage's machine list.
-
-        Returns
-        -------
-        Machine
-            The Machine object at the specified stage and index.
-
-        Raises
-        ------
-        KeyError
-            If the stage does not exist.
-        IndexError
-            If the index is out of bounds for the stage's machine list.
-        """
-        if stage not in self.machines:
-            raise KeyError(f"Stage '{stage}' does not exist.")
-
-        stage_machines = self.machines[stage]
-
-        if not (0 <= idx < len(stage_machines)):
-            raise IndexError(f"Index {idx} is out of bounds for stage '{stage}'.")
-
-        return stage_machines[idx]
 
     def get_machines_by_stage(self, stage):
         """
