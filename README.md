@@ -271,6 +271,7 @@ exports it):
   author  = {Stein, Nicolas and Mishra, Ashutosh and Kittel, Fabian},
   version = {1.0.0},
   year    = {2026},
+  doi     = {10.5281/zenodo.25700828},
   url     = {https://github.com/Fjoelsak/hdrs-gym}
 }
 ```

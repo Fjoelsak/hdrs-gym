@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you use HDRS-Gym, please cite it as below."
 title: "HDRS-Gym: a Gymnasium environment for scheduling in circular remanufacturing flow shops"
 version: 1.0.0
+doi: 10.5281/zenodo.25700828
 license: MIT
 repository-code: "https://github.com/Fjoelsak/hdrs-gym"
 type: software
